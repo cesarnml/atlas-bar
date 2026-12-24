@@ -1,0 +1,89 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+const now = new Date(2026, 11, 24, 8, 0).getTime()
+const iso = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString()
+const limits = [
+  { kind: 'five_hour', percentUsed: 43, resetsAt: iso(24, 9, 10) },
+  { kind: 'seven_day', percentUsed: 12, resetsAt: iso(31, 0) },
+]
+const row = (id: string, name: string, tokens: number, kind = 'used') => ({ id, name, tokens, kind, color: 'inactive', isDeferred: kind === 'deferred' })
+const breakdown = {
+  categories: [
+    row('system_prompt', 'System prompt', 12_500),
+    row('mcp_tools', 'MCP tools', 24_700),
+    row('messages', 'Messages', 250_000),
+    row('mcp_tools_deferred', 'MCP tools (deferred)', 213_000, 'deferred'),
+    row('autocompact_buffer', 'Autocompact buffer', 33_000, 'buffer'),
+    row('free_space', 'Free space', 79_800, 'free'),
+  ],
+  totalTokens: 287_200,
+  rawMaxTokens: 400_000,
+  percentage: 72,
+}
+const BAND = (columns: number) =>
+  ({
+    plugin: 'usage-bar',
+    component: 'AbovePrompt',
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: columns, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  }) as const
+
+const world = { breakdown }
+const begin = async ($: any, on: any) => {
+  const clock = mock.clock(on, { now })
+  mock.store(on)
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  on('session.usage', () => ({ value: { startedAt: now, context: { window: 1_000_000, breakdown: world.breakdown }, rateLimits: limits } }))
+  on('session.measure', (_: unknown, e: any) => ({ changed: e.changed }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
+  on('session.compact', (_: unknown, e: any) => ({ messages: e.messages }))
+  on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: false })
+  await clock.settle()
+  return clock
+}
+const measured = { context: { window: 1_000_000 }, rateLimits: limits, changed: ['rateLimits'] }
+const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
+
+test('shows context, both limits and their resets once a turn reports them', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  await $.turn.start({ turnId: 't', prompt: 'hi' })
+  await $.session.measure(measured)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await texts(ui)).toEqual(['Context', '72%', '287K / 400K', '5-hour limit', '43%', '9:10 AM', 'Weekly limit', '12%', 'Dec 31'])
+  await ui.unmount()
+
+  const narrow = await $.ui.mount({ ...BAND(50), surface: 'desktop' })
+  expect(await texts(narrow)).toEqual(['Context', '72%', '5-hour limit', '43%', 'Weekly limit', '12%'])
+  await narrow.unmount()
+})
+
+test('limits read before the first turn may be old, so they are not kept', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  await $.session.measure(measured)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await texts(ui)).toEqual(['Context', '72%', '287K / 400K', '5-hour limit', '–', 'Weekly limit', '–'])
+  await ui.unmount()
+})
+
+test('the row follows the clock on its own: a limit past its reset is empty', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  await $.turn.start({ turnId: 't', prompt: 'hi' })
+  await $.session.measure(measured)
+  await clock.advance(2 * 3_600_000)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await texts(ui)).toEqual(['Context', '72%', '287K / 400K', '5-hour limit', '0%', 'Weekly limit', '12%', 'Dec 31'])
+  await ui.unmount()
+})
+
+test('compacting updates the context without waiting for a reply', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  world.breakdown = { ...breakdown, totalTokens: 40_000, percentage: 10 }
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'hi', toolUses: [] }] })
+  await clock.advance(2_000)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect((await texts(ui)).slice(0, 3)).toEqual(['Context', '10%', '40K / 400K'])
+  world.breakdown = breakdown
+  await ui.unmount()
+})

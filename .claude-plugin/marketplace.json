@@ -1,0 +1,11 @@
+{
+  "name": "usage-bar",
+  "owner": { "name": "CesarNML" },
+  "plugins": [
+    {
+      "name": "usage-bar",
+      "source": "./mod",
+      "description": "Context, 5-hour limit and weekly limit in one slim row above the prompt, in the Claude desktop app."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "usage-bar",
+  "version": "0.1.0",
+  "description": "One slim row above the prompt in the Claude desktop app: context by category, the 5-hour limit and the weekly limit, with a mark where today's share of the week ends.",
+  "author": { "name": "CesarNML", "url": "https://github.com/cesarnml" },
+  "homepage": "https://github.com/cesarnml/usage-bar",
+  "repository": "https://github.com/cesarnml/usage-bar",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "dailyShare": {
+      "type": "number",
+      "title": "Daily share",
+      "description": "How many points of the weekly limit one working day may use. A mark on the weekly bar shows where that ends, Monday to Friday. 0 turns the mark off.",
+      "default": 18
+    }
+  }
+}

@@ -4,6 +4,8 @@
 
 A usage bar for Claude: one slim row above the prompt in the Claude desktop app's Code tab. It shows how full your context is, how much of the 5-hour limit and the weekly limit you have used, and when each resets.
 
+![Atlas Bar above the prompt: context at 59%, the 5-hour limit at 15% and the weekly limit at 55%](assets/screenshot.webp)
+
 - **Atlas** carries your context. His globe fills up with it, and he sinks under the weight: he stands until 30%, then bends over, kneels at 60% and lies flat from 85%. The globe turns yellow when he kneels and orange when he's flat. When the session compacts, he gets back up.
 - **Context** is split into the colours of Claude's own context panel, measured against the size at which your session compacts. Change that size and the bar follows.
 - **5-hour limit** and **Weekly limit** show the newest figures any of your sessions on this computer has seen.

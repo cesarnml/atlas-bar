@@ -119,7 +119,11 @@ test('the sidebar button runs the helper, and says what is wrong when it cannot'
   expect(toasts).toEqual([])
   exitCode = 3
   await ui.press({ key: 'fold' })
-  expect(toasts).toEqual(['Open the sidebar first, then press the button again.'])
+  expect(toasts).toEqual(['Open the sidebar to use this button.'])
   expect(await label()).toBe('Expand all projects')
+  exitCode = 0 // the sidebar is open again
+  stdout = 'open\n'
+  await ui.press({ key: 'fold' })
+  expect(await label()).toBe('Collapse all projects')
   await ui.unmount()
 })

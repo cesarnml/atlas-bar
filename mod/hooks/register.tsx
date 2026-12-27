@@ -28,10 +28,11 @@ const EXPAND = square('M7.5 8.5 11 5 14.5 8.5M7.5 13.5 11 17 14.5 13.5')
 const CLEAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" fill="#808080" fill-opacity="0.01"/></svg>'
 const FOLDED = 'folded' // in the store every session shares: they all have the same sidebar
 const HELPER_MS = 60_000 // the first press may have to compile it
+const FOLDING_MS = 8_000 // as long as the helper lives
 /** What went wrong, by the helper's exit code. */
 const TROUBLE: Record<number, string> = {
   2: 'To fold the sidebar, turn on Claude in System Settings › Privacy & Security › Accessibility.',
-  3: 'Open the sidebar first, then press the button again.',
+  3: 'Open the sidebar to use this button.',
   4: "The sidebar button needs Apple's command line tools. Run xcode-select --install in Terminal.",
 }
 
@@ -61,7 +62,7 @@ let measuredAt = -Infinity
 let hasHadTurn = false
 let isOnDesktop = false
 let hasFold = false
-let isFolding = false
+let foldingUntil = 0
 let tick: { cancel: () => void } | undefined
 
 /** Draws again only when something the row shows has changed. */
@@ -106,15 +107,17 @@ async function refold($: EngineInterface) {
 
 /** Collapses the whole sidebar if any of it is open, otherwise expands it all. */
 async function fold($: EngineInterface) {
-  if (isFolding) return // a second press would undo the first
-  isFolding = true
+  // A second press would undo the first. This runs out by itself, so a press that hangs can't block the button.
+  const now = await $.clock.now()
+  if (now < foldingUntil) return
+  foldingUntil = now + FOLDING_MS
   try {
     const exitCode = await helper($)
     if (exitCode !== 0) $.ui.toast(TROUBLE[exitCode] ?? "The sidebar didn't fold. Try again.")
   } catch {
     $.ui.toast("The sidebar didn't fold. Try again.")
   } finally {
-    isFolding = false
+    foldingUntil = 0
   }
 }
 

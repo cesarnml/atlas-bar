@@ -1,0 +1,55 @@
+// Collapses every group in the Claude desktop app's sidebar if any is open, otherwise expands them all.
+// Mods can't reach the sidebar, so this presses its headers through macOS Accessibility.
+// Exits 0 when done, 2 without the permission, 3 when no sidebar is showing.
+import AppKit
+
+func get(_ e: AXUIElement, _ key: String) -> AnyObject? {
+    var v: AnyObject?
+    return AXUIElementCopyAttributeValue(e, key as CFString, &v) == .success ? v : nil
+}
+func kids(_ e: AXUIElement) -> [AXUIElement] { get(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+func role(_ e: AXUIElement) -> String? { get(e, kAXRoleAttribute) as? String }
+func isOpen(_ e: AXUIElement) -> Bool { (get(e, "AXExpanded") as? NSNumber)?.boolValue == true }
+
+/// Everything inside that fits, without looking inside one that does.
+func all(in top: AXUIElement, where fits: (AXUIElement) -> Bool) -> [AXUIElement] {
+    var out: [AXUIElement] = [], queue = [top], i = 0
+    while i < queue.count, i < 6000 {
+        let e = queue[i]
+        i += 1
+        if fits(e) { out.append(e) } else { queue += kids(e) }
+    }
+    return out
+}
+
+guard AXIsProcessTrusted() else { exit(2) }
+guard let claude = NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop").first else { exit(3) }
+let app = AXUIElementCreateApplication(claude.processIdentifier)
+AXUIElementSetMessagingTimeout(app, 0.5)
+
+/// The headers in the window you're in.
+func headers() -> [AXUIElement] {
+    guard let w = get(app, kAXFocusedWindowAttribute) ?? get(app, kAXMainWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() else { return [] }
+    return all(in: w as! AXUIElement) { (get($0, "AXDOMClassList") as? [String])?.contains("dframe-sidebar") == true }
+        .flatMap { all(in: $0) { role($0) == "AXHeading" } }
+        .compactMap { kids($0).first { role($0) == "AXButton" } }
+}
+
+// The app describes its page only once asked to. Off again after: it costs the app work.
+let manual = "AXManualAccessibility"
+let was = get(app, manual) as? Bool == true
+if !was { AXUIElementSetAttributeValue(app, manual as CFString, kCFBooleanTrue) }
+
+// The description builds up over a moment: good once the same number comes out twice.
+var found: [AXUIElement] = [], last = -1
+let start = Date()
+while Date().timeIntervalSince(start) < 3 {
+    found = headers()
+    if !found.isEmpty, found.count == last { break }
+    last = found.count
+    usleep(80_000)
+}
+let open = found.filter(isOpen)
+for h in open.isEmpty ? found : open { AXUIElementPerformAction(h, kAXPressAction as CFString) }
+if !was { AXUIElementSetAttributeValue(app, manual as CFString, kCFBooleanFalse) }
+exit(found.isEmpty ? 3 : 0)

@@ -22,13 +22,20 @@ claude plugin install usage-bar@usage-bar
 
 Then start a new session in the desktop app. The two limits appear after Claude's first reply. They need a Claude subscription.
 
-## Setting
+## Settings
 
 `dailyShare` (18 by default) is how many points of the weekly limit one working day may use. 0 turns the mark off.
 
+`sidebarButton` (off by default, macOS only) adds a button at the right end of the row. If any project in the sidebar is open, it collapses them all. If they are all closed, it expands them all. It needs two things:
+
+- Apple's command line tools: run `xcode-select --install` in a terminal.
+- Claude turned on in System Settings › Privacy & Security › Accessibility.
+
 ## What it reads and keeps
 
-It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls, runs no programs and doesn't read your messages or files. It keeps the last limits it saw in its own plugin storage.
+It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls and doesn't read your messages or files. It keeps the last limits it saw in its own plugin storage.
+
+Mods can't reach the sidebar, so the sidebar button runs a small program that presses the project headers through macOS Accessibility. Its source is in `mod/helper`. It is compiled on your Mac and kept in `~/Library/Caches/usage-bar`. With the button off, the mod runs no programs.
 
 It draws nothing in the terminal.
 

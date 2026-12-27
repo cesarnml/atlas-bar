@@ -16,6 +16,16 @@ const SETTLE_MS = 1_000 // for the emptied context to be in place after a compac
 const RESETS_FIT = 68
 const TOKENS_FIT = 56
 
+// One chevron up, one down. The grey reads on light and dark.
+const FOLD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#8c8c8c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10"/></svg>'
+const HELPER_MS = 60_000 // the first press may have to compile it
+/** What went wrong, by the helper's exit code. */
+const TROUBLE: Record<number, string> = {
+  2: 'To fold the sidebar, turn on Claude in System Settings › Privacy & Security › Accessibility.',
+  3: 'Open the sidebar first, then press the button again.',
+  4: "The sidebar button needs Apple's command line tools. Run xcode-select --install in Terminal.",
+}
+
 const limitOf = (limits: readonly SessionRateLimit[], kind: string): Limit | undefined => {
   const found = limits.find(l => l.kind === kind)
   if (!found) return undefined
@@ -41,6 +51,8 @@ let breakdown: SessionContextBreakdown | undefined
 let measuredAt = -Infinity
 let hasHadTurn = false
 let isOnDesktop = false
+let hasFold = false
+let isFolding = false
 let tick: { cancel: () => void } | undefined
 
 /** Draws again only when something the row shows has changed. */
@@ -66,17 +78,36 @@ async function report($: EngineInterface, limits: readonly SessionRateLimit[]) {
   if (isOnDesktop) await measure($)
 }
 
+const helper = ($: EngineInterface, ...args: string[]) =>
+  $.process.run(['/bin/sh', `${$.plugin.root}/helper/sidebar.sh`, ...args], { timeoutMs: HELPER_MS })
+
+/** Collapses the whole sidebar if any of it is open, otherwise expands it all. */
+async function fold($: EngineInterface) {
+  if (isFolding) return // a second press would undo the first
+  isFolding = true
+  try {
+    const { exitCode } = await helper($)
+    if (exitCode !== 0) $.ui.toast(TROUBLE[exitCode] ?? "The sidebar didn't fold. Try again.")
+  } catch {
+    $.ui.toast("The sidebar didn't fold. Try again.")
+  } finally {
+    isFolding = false
+  }
+}
+
 /** The clock moves the day, the resets and what other sessions reported. Nothing runs where nothing is drawn. */
 async function begin($: EngineInterface) {
   isOnDesktop = true
   tick?.cancel()
   tick = $.clock.every(TICK_MS, () => void redraw($).catch(() => {}))
+  if (hasFold) void helper($, '--build').catch(() => {}) // so the first press doesn't wait for it
   await measure($, true)
 }
 
 export const register: Register = (on, options) => {
   const asked = Number(options.dailyShare ?? 18)
   share = Number.isFinite(asked) ? asked : 18
+  hasFold = options.sidebarButton === true
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -124,7 +155,7 @@ export const register: Register = (on, options) => {
     const shown = await read($, view)
     if (!shown) return next(e)
 
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button, Svg } = $.ui.resolve(e)
     const columns = e.props.bodyColumns
     const { context, fiveHour, weekly } = shown
 
@@ -157,6 +188,13 @@ export const register: Register = (on, options) => {
         {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent))}
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
+        {hasFold ? (
+          <Box flexShrink={0} alignSelf="center">
+            <Button key="fold" label="Collapse or expand the sidebar" plain onPress={() => fold($)}>
+              <Box><Svg source={FOLD} alt="" width={16} height={16} /></Box>
+            </Button>
+          </Box>
+        ) : null}
       </Box>
     )
   })

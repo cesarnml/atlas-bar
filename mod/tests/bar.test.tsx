@@ -87,3 +87,33 @@ test('compacting updates the context without waiting for a reply', async ($: any
   world.breakdown = breakdown
   await ui.unmount()
 })
+
+test('the sidebar button is there only when it is turned on', async ($: any, on: any) => {
+  const ran: string[][] = []
+  on('process.run', (_: unknown, e: any) => { ran.push([...e.argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
+  await begin($, on)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect((await ui.findAll({ type: 'Button' })).length).toBe(0)
+  expect(ran).toEqual([])
+  await ui.unmount()
+})
+
+test('the sidebar button runs the helper, and says what is wrong when it cannot', { options: { sidebarButton: true } }, async ($: any, on: any) => {
+  const ran: string[] = []
+  const toasts: string[] = []
+  let exitCode = 0
+  on('process.run', (_: unknown, e: any) => {
+    ran.push(e.argv.slice(1).join(' ').replace(/^.*\/helper\//, ''))
+    return { value: { exitCode, stdout: '', stderr: '' } }
+  })
+  on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
+  await begin($, on)
+  const ui = await $.ui.mount({ ...BAND(50), surface: 'desktop' })
+  await ui.press({ key: 'fold' })
+  expect(ran).toEqual(['sidebar.sh --build', 'sidebar.sh'])
+  expect(toasts).toEqual([])
+  exitCode = 3
+  await ui.press({ key: 'fold' })
+  expect(toasts).toEqual(['Open the sidebar first, then press the button again.'])
+  await ui.unmount()
+})

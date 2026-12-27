@@ -17,13 +17,15 @@ const SETTLE_MS = 1_000 // for the emptied context to be in place after a compac
 const RESETS_FIT = 68
 const TOKENS_FIT = 56
 
-// Chevrons pointing in collapse, pointing out expand. The grey reads on light and dark. The icon is most of the
-// button's size, margin included, so the square around it comes out square.
-const ICON_PX = 26
-const icon = (paths: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" fill="none" stroke="#8c8c8c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths}"/></svg>`
-const COLLAPSE = icon('M9 6.5 13 10.5 17 6.5M9 19.5 13 15.5 17 19.5')
-const EXPAND = icon('M9 10.5 13 6.5 17 10.5M9 15.5 13 19.5 17 15.5')
+// The button is drawn whole, frame included: the app pads a Box that has a border, which made it twice the row's height.
+// No lit picture on hover: the app shows one as a card floating above the row.
+// Chevrons pointing in collapse, pointing out expand. The greys read on light and dark.
+const BUTTON_PX = 22
+const square = (paths: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="0.5" y="0.5" width="21" height="21" rx="5.5" fill="#808080" fill-opacity="0.2" stroke="#808080" stroke-opacity="0.6"/><path stroke="#8c8c8c" stroke-width="1.5" d="${paths}"/></svg>`
+const COLLAPSE = square('M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5')
+const EXPAND = square('M7.5 8.5 11 5 14.5 8.5M7.5 13.5 11 17 14.5 13.5')
+const CLEAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" fill="#808080" fill-opacity="0.01"/></svg>'
 const FOLDED = 'folded' // in the store every session shares: they all have the same sidebar
 const HELPER_MS = 60_000 // the first press may have to compile it
 /** What went wrong, by the helper's exit code. */
@@ -212,12 +214,14 @@ export const register: Register = (on, options) => {
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
         {hasFold ? (
+          // The button lies over its picture and out of the flow, so it can't make the row taller.
           <Box key="fold-area" flexShrink={0} alignSelf="center">
-            <Button key="fold" label={folded ? 'Expand all projects' : 'Collapse all projects'} plain onPress={() => fold($)}>
-              <Box borderStyle="round" borderColor="promptBorder" backgroundColor="userMessageBackground" hover={{ borderColor: 'text', backgroundColor: 'promptBorder' }}>
-                <Svg source={folded ? EXPAND : COLLAPSE} alt="" width={ICON_PX} height={ICON_PX} />
-              </Box>
-            </Button>
+            <Svg source={folded ? EXPAND : COLLAPSE} alt="" width={BUTTON_PX} height={BUTTON_PX} />
+            <Box position="absolute" top={0} left={0}>
+              <Button key="fold" label={folded ? 'Expand all projects' : 'Collapse all projects'} plain onPress={() => fold($)}>
+                <Box><Svg source={CLEAR} alt="" width={BUTTON_PX} height={BUTTON_PX} /></Box>
+              </Button>
+            </Box>
           </Box>
         ) : null}
       </Box>

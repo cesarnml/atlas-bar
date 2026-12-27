@@ -2,7 +2,7 @@
 # Runs sidebar.swift, compiled once for each version of it.
 # Exits 4 when it can't be compiled, which takes Apple's command line tools.
 src="$(dirname "$0")/sidebar.swift"
-dir="$HOME/Library/Caches/usage-bar"
+dir="$HOME/Library/Caches/atlas-bar"
 bin="$dir/sidebar-$(/usr/bin/shasum "$src" | cut -c1-12)"
 if [ ! -x "$bin" ]; then
   /usr/bin/xcode-select -p >/dev/null 2>&1 || exit 4

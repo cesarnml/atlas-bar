@@ -1,5 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+import { atlas } from '../hooks/atlas'
+
 const now = new Date(2026, 11, 24, 8, 0).getTime()
 const iso = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString()
 const limits = [
@@ -22,18 +24,20 @@ const breakdown = {
 }
 const BAND = (columns: number) =>
   ({
-    plugin: 'usage-bar',
+    plugin: 'atlas-bar',
     component: 'AbovePrompt',
     props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: columns, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   }) as const
 
-const world = { breakdown }
+const world = { breakdown, modelSettings: {} as Record<string, unknown> }
 const begin = async ($: any, on: any) => {
   const clock = mock.clock(on, { now })
   mock.store(on)
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('session.usage', () => ({ value: { startedAt: now, context: { window: 1_000_000, breakdown: world.breakdown }, rateLimits: limits } }))
   on('session.measure', (_: unknown, e: any) => ({ changed: e.changed }))
+  on('settings.read', () => ({ value: { modelSettings: world.modelSettings } }))
+  on('command.run', () => ({ text: '' }))
   on('session.surfaces', () => ({ value: ['desktop'] }))
   on('session.compact', (_: unknown, e: any) => ({ messages: e.messages }))
   on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
@@ -125,5 +129,56 @@ test('the sidebar button runs the helper, and says what is wrong when it cannot'
   stdout = 'open\n'
   await ui.press({ key: 'fold' })
   expect(await label()).toBe('Collapse all projects')
+  await ui.unmount()
+})
+
+test('a new auto-compact limit shows without waiting for a turn', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  const limit = async () => (await texts(ui)).slice(1, 3)
+  expect(await limit()).toEqual(['72%', '287K / 400K'])
+
+  world.breakdown = { ...breakdown, rawMaxTokens: 500_000, percentage: 57 }
+  await $.command.run({ command: 'autocompact', args: '500000' })
+  await clock.advance(1_000)
+  expect(await limit()).toEqual(['57%', '287K / 500K'])
+
+  world.breakdown = { ...breakdown, rawMaxTokens: 300_000, percentage: 96 }
+  await clock.advance(60_000)
+  expect(await limit()).toEqual(['57%', '287K / 500K']) // nothing says it changed, so it isn't measured
+  world.modelSettings = { some: { autoCompactWindow: 300_000 } } // set in another session
+  await clock.advance(60_000)
+  expect(await limit()).toEqual(['96%', '287K / 300K'])
+  world.breakdown = breakdown
+  world.modelSettings = {}
+  await ui.unmount()
+})
+
+test('Atlas carries a globe that fills with the context, unless he is turned off or there is no room', async ($: any, on: any) => {
+  await begin($, on)
+  const drawn = async (columns: number) => {
+    const ui = await $.ui.mount({ ...BAND(columns), surface: 'desktop' })
+    const count = (await ui.findAll({ type: 'Svg' })).length
+    await ui.unmount()
+    return count
+  }
+  expect(await drawn(120)).toBe(1)
+  expect(await drawn(50)).toBe(0)
+  const globe = (percent: number) => /<rect[^>]* y="([^"]+)"[^>]* fill="([^"]+)"/.exec(atlas(percent))?.slice(1)
+  expect(globe(0)).toEqual(['13.00', '#4A73C4'])
+  expect(globe(130)).toEqual(['6.40', '#D9642F'])
+})
+
+test('Atlas sinks in four steps, and only at those', () => {
+  const pose = (percent: number) => atlas(percent).split('<g ')[1]
+  const steps = [0, 29, 30, 59, 60, 84, 85, 100].map(pose)
+  expect(new Set(steps).size).toBe(4)
+  for (const i of [0, 2, 4, 6]) expect(steps[i]).toBe(steps[i + 1])
+})
+
+test('Atlas can be turned off', { options: { atlas: false } }, async ($: any, on: any) => {
+  await begin($, on)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect((await ui.findAll({ type: 'Svg' })).length).toBe(0)
   await ui.unmount()
 })

@@ -1,23 +1,26 @@
-# Usage Bar
+# Atlas Bar
 
-One slim row above the prompt in the Claude desktop app's Code tab. It shows how full your context is, how much of the 5-hour limit and the weekly limit you have used, and when each resets.
+![Atlas standing, bent over, kneeling, then flat on the ground under his globe as the context fills up](assets/atlas.svg)
 
-- **Context** is split into the colours of Claude's own context panel, measured against the size at which your session compacts.
+A usage bar for Claude: one slim row above the prompt in the Claude desktop app's Code tab. It shows how full your context is, how much of the 5-hour limit and the weekly limit you have used, and when each resets.
+
+- **Atlas** carries your context. His globe fills up with it, and he sinks under the weight: he stands until 30%, then bends over, kneels at 60% and lies flat from 85%. The globe turns yellow when he kneels and orange when he's flat. When the session compacts, he gets back up.
+- **Context** is split into the colours of Claude's own context panel, measured against the size at which your session compacts. Change that size and the bar follows.
 - **5-hour limit** and **Weekly limit** show the newest figures any of your sessions on this computer has seen.
 - **The mark on the weekly bar** is where today's share of the week ends: 18 points past wherever the meter stood when your day began, Monday to Friday. A day runs from 4 AM to 4 AM. If the week resets during the day, the mark moves to what is left of the share.
 
-On a narrow window the reset times go first, then the token counts.
+On a narrow window the reset times go first, then the token counts and Atlas.
 
 ## Install
 
 In a terminal:
 
 ```bash
-claude plugin marketplace add cesarnml/usage-bar
+claude plugin marketplace add cesarnml/atlas-bar
 ```
 
 ```bash
-claude plugin install usage-bar@usage-bar
+claude plugin install atlas-bar@atlas-bar
 ```
 
 Then start a new session in the desktop app. The two limits appear after Claude's first reply. They need a Claude subscription.
@@ -26,6 +29,8 @@ Then start a new session in the desktop app. The two limits appear after Claude'
 
 `dailyShare` (18 by default) is how many points of the weekly limit one working day may use. 0 turns the mark off.
 
+`atlas` (on by default) shows Atlas. Off leaves only the bars.
+
 `sidebarButton` (off by default, macOS only) adds a button at the right end of the row. If any project in the sidebar is open, it collapses them all. If they are all closed, it expands them all. The arrows show which one is next: pointing in collapses, pointing out expands. If you open or close a project by hand the arrows can be out of date, but the button still does the right thing. It needs two things:
 
 - Apple's command line tools: run `xcode-select --install` in a terminal.
@@ -33,9 +38,9 @@ Then start a new session in the desktop app. The two limits appear after Claude'
 
 ## What it reads and keeps
 
-It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls and doesn't read your messages or files. It keeps the last limits it saw in its own plugin storage.
+It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls and doesn't read your messages or files. It reads your auto-compact setting to notice when you change it. It keeps the last limits it saw, and whether the sidebar was collapsed, in its own plugin storage.
 
-Mods can't reach the sidebar, so the sidebar button runs a small program that presses the project headers through macOS Accessibility. Its source is in `mod/helper`. It is compiled on your Mac and kept in `~/Library/Caches/usage-bar`. With the button off, the mod runs no programs.
+Mods can't reach the sidebar, so the sidebar button runs a small program that presses the project headers through macOS Accessibility. Its source is in `mod/helper`. It is compiled on your Mac and kept in `~/Library/Caches/atlas-bar`. With the button off, the mod runs no programs.
 
 It draws nothing in the terminal.
 

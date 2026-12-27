@@ -2,12 +2,13 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionContextBreakdown, SessionRateLimit } from 'claude-code'
 
 import type { Segment } from '../types'
+import { atlas } from './atlas'
 import { record } from './limits'
 import type { Ledger, Limit } from './limits'
 import { BLUE, viewOf } from './view'
 
-const view = atom({ plugin: 'usage-bar', key: 'view' } as const, null)
-const isFolded = atom({ plugin: 'usage-bar', key: 'isFolded' } as const, false)
+const view = atom({ plugin: 'atlas-bar', key: 'view' } as const, null)
+const isFolded = atom({ plugin: 'atlas-bar', key: 'isFolded' } as const, false)
 
 const LEDGER = 'limits' // in the store every session shares, so they all show the newest figures
 const TICK_MS = 60_000
@@ -21,6 +22,7 @@ const TOKENS_FIT = 56
 // No lit picture on hover: the app shows one as a card floating above the row.
 // Chevrons pointing in collapse, pointing out expand. The greys read on light and dark.
 const BUTTON_PX = 22
+const ATLAS_PX = 22
 const square = (paths: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="0.5" y="0.5" width="21" height="21" rx="5.5" fill="#808080" fill-opacity="0.2" stroke="#808080" stroke-opacity="0.6"/><path stroke="#8c8c8c" stroke-width="1.5" d="${paths}"/></svg>`
 const COLLAPSE = square('M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5')
@@ -61,7 +63,9 @@ let breakdown: SessionContextBreakdown | undefined
 let measuredAt = -Infinity
 let hasHadTurn = false
 let isOnDesktop = false
+let hasAtlas = true
 let hasFold = false
+let windowSetting: string | undefined
 let foldingUntil = 0
 let tick: { cancel: () => void } | undefined
 
@@ -81,6 +85,14 @@ async function measure($: EngineInterface, isForced = false) {
     breakdown = (await $.session.usage({ breakdown: 'summary' })).context.breakdown ?? breakdown
   }
   await redraw($)
+}
+
+/** The minute's round. Measures again only if the auto-compact limit was changed, in this session or another. */
+async function look($: EngineInterface) {
+  const setting = JSON.stringify([await $.settings.read({ key: 'modelSettings' }), await $.settings.read({ key: 'autoCompactWindow' })])
+  const hasChanged = windowSetting !== undefined && setting !== windowSetting
+  windowSetting = setting
+  await (hasChanged ? measure($, true) : redraw($))
 }
 
 /** Keeps a turn's limits, when there are any to keep, and draws. */
@@ -125,15 +137,17 @@ async function fold($: EngineInterface) {
 async function begin($: EngineInterface) {
   isOnDesktop = true
   tick?.cancel()
-  tick = $.clock.every(TICK_MS, () => void redraw($).catch(() => {}))
+  tick = $.clock.every(TICK_MS, () => void look($).catch(() => {}))
   // Never on a timer: a folder opened by hand can leave the icon behind, but a press always looks first.
   if (hasFold) void helper($, '--look').catch(() => {})
   await measure($, true)
+  await look($)
 }
 
 export const register: Register = (on, options) => {
   const asked = Number(options.dailyShare ?? 18)
   share = Number.isFinite(asked) ? asked : 18
+  hasAtlas = options.atlas !== false
   hasFold = options.sidebarButton === true
 
   on('session.start', async ($, e, next) => {
@@ -170,6 +184,15 @@ export const register: Register = (on, options) => {
     if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
     return compacted
   })
+
+  // Both change how much fits. The limit menu in the app runs the first.
+  for (const command of ['autocompact', 'model']) {
+    on('command.run', { command }, async ($, e, next) => {
+      const ran = await next(e)
+      if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
+      return ran
+    })
+  }
 
   // `/clear` ends the conversation and starts the next one without a `session.start`.
   on('session.end', { reason: 'clear' }, async ($, e, next) => {
@@ -211,6 +234,11 @@ export const register: Register = (on, options) => {
 
     return (
       <Box flexDirection="row" width="100%" gap={1.5}>
+        {hasAtlas && columns >= TOKENS_FIT ? (
+          <Box flexShrink={0} alignSelf="center">
+            <Svg source={atlas(context?.percent ?? 0)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
+          </Box>
+        ) : null}
         {section('Context', context?.percent, columns >= TOKENS_FIT ? (context?.tokens ?? '') : '', context?.segments ?? [])}
         {divider()}
         {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent))}

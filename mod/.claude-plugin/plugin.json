@@ -1,10 +1,10 @@
 {
-  "name": "usage-bar",
-  "version": "0.3.2",
-  "description": "One slim row above the prompt in the Claude desktop app: context by category, the 5-hour limit and the weekly limit, with a mark where today's share of the week ends.",
+  "name": "atlas-bar",
+  "version": "0.4.0",
+  "description": "A usage bar for the Claude desktop app: context, the 5-hour limit and the weekly limit in one slim row above the prompt, with Atlas carrying the weight.",
   "author": { "name": "CesarNML", "url": "https://github.com/cesarnml" },
-  "homepage": "https://github.com/cesarnml/usage-bar",
-  "repository": "https://github.com/cesarnml/usage-bar",
+  "homepage": "https://github.com/cesarnml/atlas-bar",
+  "repository": "https://github.com/cesarnml/atlas-bar",
   "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {
@@ -13,6 +13,12 @@
       "title": "Daily share",
       "description": "How many points of the weekly limit one working day may use. A mark on the weekly bar shows where that ends, Monday to Friday. 0 turns the mark off.",
       "default": 18
+    },
+    "atlas": {
+      "type": "boolean",
+      "title": "Atlas",
+      "description": "The figure at the left end of the row. He sinks under his globe as the context fills up.",
+      "default": true
     },
     "sidebarButton": {
       "type": "boolean",

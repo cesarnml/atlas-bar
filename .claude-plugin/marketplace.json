@@ -1,11 +1,11 @@
 {
-  "name": "usage-bar",
+  "name": "atlas-bar",
   "owner": { "name": "CesarNML" },
   "plugins": [
     {
-      "name": "usage-bar",
+      "name": "atlas-bar",
       "source": "./mod",
-      "description": "Context, 5-hour limit and weekly limit in one slim row above the prompt, in the Claude desktop app."
+      "description": "A usage bar for the Claude desktop app: context, the 5-hour limit and the weekly limit in one slim row above the prompt, with Atlas carrying the weight."
     }
   ]
 }

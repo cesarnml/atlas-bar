@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs sidebar.swift, compiled once for each version of it. `--build` only compiles.
+# Runs sidebar.swift, compiled once for each version of it.
 # Exits 4 when it can't be compiled, which takes Apple's command line tools.
 src="$(dirname "$0")/sidebar.swift"
 dir="$HOME/Library/Caches/usage-bar"
@@ -10,4 +10,4 @@ if [ ! -x "$bin" ]; then
   /usr/bin/xcrun swiftc -O "$src" -o "$bin.$$" || exit 4
   mv "$bin.$$" "$bin"  # whole or not at all: another session may be doing the same
 fi
-[ "$1" = --build ] || exec "$bin"
+exec "$bin" "$@"

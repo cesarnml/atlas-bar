@@ -1,6 +1,6 @@
 {
   "name": "usage-bar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "One slim row above the prompt in the Claude desktop app: context by category, the 5-hour limit and the weekly limit, with a mark where today's share of the week ends.",
   "author": { "name": "CesarNML", "url": "https://github.com/cesarnml" },
   "homepage": "https://github.com/cesarnml/usage-bar",

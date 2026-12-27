@@ -7,6 +7,7 @@ import type { Ledger, Limit } from './limits'
 import { BLUE, viewOf } from './view'
 
 const view = atom({ plugin: 'usage-bar', key: 'view' } as const, null)
+const isFolded = atom({ plugin: 'usage-bar', key: 'isFolded' } as const, false)
 
 const LEDGER = 'limits' // in the store every session shares, so they all show the newest figures
 const TICK_MS = 60_000
@@ -16,8 +17,14 @@ const SETTLE_MS = 1_000 // for the emptied context to be in place after a compac
 const RESETS_FIT = 68
 const TOKENS_FIT = 56
 
-// One chevron up, one down. The grey reads on light and dark.
-const FOLD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#8c8c8c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10"/></svg>'
+// Chevrons pointing in collapse, pointing out expand. The grey reads on light and dark. The icon is most of the
+// button's size, margin included, so the square around it comes out square.
+const ICON_PX = 26
+const icon = (paths: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" fill="none" stroke="#8c8c8c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths}"/></svg>`
+const COLLAPSE = icon('M9 6.5 13 10.5 17 6.5M9 19.5 13 15.5 17 19.5')
+const EXPAND = icon('M9 10.5 13 6.5 17 10.5M9 15.5 13 19.5 17 15.5')
+const FOLDED = 'folded' // in the store every session shares: they all have the same sidebar
 const HELPER_MS = 60_000 // the first press may have to compile it
 /** What went wrong, by the helper's exit code. */
 const TROUBLE: Record<number, string> = {
@@ -60,6 +67,7 @@ async function redraw($: EngineInterface) {
   const ledger = ((await $.store.get(LEDGER)) ?? {}) as Ledger
   const next = viewOf(breakdown, ledger, share, await $.clock.now())
   if (JSON.stringify(next) !== JSON.stringify(await read($, view))) await update($, view, () => next)
+  if (hasFold) await refold($)
 }
 
 /** `summary` is estimated locally: no request, no tokens. */
@@ -78,15 +86,28 @@ async function report($: EngineInterface, limits: readonly SessionRateLimit[]) {
   if (isOnDesktop) await measure($)
 }
 
-const helper = ($: EngineInterface, ...args: string[]) =>
-  $.process.run(['/bin/sh', `${$.plugin.root}/helper/sidebar.sh`, ...args], { timeoutMs: HELPER_MS })
+/** Runs the helper and keeps how it says the sidebar is. Resolves its exit code. */
+async function helper($: EngineInterface, ...args: string[]) {
+  const { exitCode, stdout } = await $.process.run(['/bin/sh', `${$.plugin.root}/helper/sidebar.sh`, ...args], { timeoutMs: HELPER_MS })
+  if (exitCode === 0) {
+    await $.store.set(FOLDED, stdout.trim() === 'closed')
+    await refold($)
+  }
+  return exitCode
+}
+
+/** Draws the other icon if the sidebar was folded, here or in another session. */
+async function refold($: EngineInterface) {
+  const now = (await $.store.get(FOLDED)) === true
+  if (now !== (await read($, isFolded))) await update($, isFolded, () => now)
+}
 
 /** Collapses the whole sidebar if any of it is open, otherwise expands it all. */
 async function fold($: EngineInterface) {
   if (isFolding) return // a second press would undo the first
   isFolding = true
   try {
-    const { exitCode } = await helper($)
+    const exitCode = await helper($)
     if (exitCode !== 0) $.ui.toast(TROUBLE[exitCode] ?? "The sidebar didn't fold. Try again.")
   } catch {
     $.ui.toast("The sidebar didn't fold. Try again.")
@@ -100,7 +121,8 @@ async function begin($: EngineInterface) {
   isOnDesktop = true
   tick?.cancel()
   tick = $.clock.every(TICK_MS, () => void redraw($).catch(() => {}))
-  if (hasFold) void helper($, '--build').catch(() => {}) // so the first press doesn't wait for it
+  // Never on a timer: a folder opened by hand can leave the icon behind, but a press always looks first.
+  if (hasFold) void helper($, '--look').catch(() => {})
   await measure($, true)
 }
 
@@ -157,6 +179,7 @@ export const register: Register = (on, options) => {
 
     const { Box, Text, Button, Svg } = $.ui.resolve(e)
     const columns = e.props.bodyColumns
+    const folded = hasFold && (await read($, isFolded))
     const { context, fiveHour, weekly } = shown
 
     const section = (label: string, percent: number | undefined, detail: string, parts: Segment[], mark: number | null = null) => (
@@ -189,9 +212,11 @@ export const register: Register = (on, options) => {
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
         {hasFold ? (
-          <Box flexShrink={0} alignSelf="center">
-            <Button key="fold" label="Collapse or expand the sidebar" plain onPress={() => fold($)}>
-              <Box><Svg source={FOLD} alt="" width={16} height={16} /></Box>
+          <Box key="fold-area" flexShrink={0} alignSelf="center">
+            <Button key="fold" label={folded ? 'Expand all projects' : 'Collapse all projects'} plain onPress={() => fold($)}>
+              <Box borderStyle="round" borderColor="promptBorder" backgroundColor="userMessageBackground" hover={{ borderColor: 'text', backgroundColor: 'promptBorder' }}>
+                <Svg source={folded ? EXPAND : COLLAPSE} alt="" width={ICON_PX} height={ICON_PX} />
+              </Box>
             </Button>
           </Box>
         ) : null}

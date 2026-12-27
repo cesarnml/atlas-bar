@@ -102,18 +102,24 @@ test('the sidebar button runs the helper, and says what is wrong when it cannot'
   const ran: string[] = []
   const toasts: string[] = []
   let exitCode = 0
+  let stdout = 'open\n'
   on('process.run', (_: unknown, e: any) => {
     ran.push(e.argv.slice(1).join(' ').replace(/^.*\/helper\//, ''))
-    return { value: { exitCode, stdout: '', stderr: '' } }
+    return { value: { exitCode, stdout, stderr: '' } }
   })
   on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
   await begin($, on)
   const ui = await $.ui.mount({ ...BAND(50), surface: 'desktop' })
+  const label = async () => (await ui.find({ key: 'fold' })).props.label
+  expect(await label()).toBe('Collapse all projects')
+  stdout = 'closed\n'
   await ui.press({ key: 'fold' })
-  expect(ran).toEqual(['sidebar.sh --build', 'sidebar.sh'])
+  expect(ran).toEqual(['sidebar.sh --look', 'sidebar.sh'])
+  expect(await label()).toBe('Expand all projects')
   expect(toasts).toEqual([])
   exitCode = 3
   await ui.press({ key: 'fold' })
   expect(toasts).toEqual(['Open the sidebar first, then press the button again.'])
+  expect(await label()).toBe('Expand all projects')
   await ui.unmount()
 })

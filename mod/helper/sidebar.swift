@@ -1,5 +1,6 @@
 // Collapses every group in the Claude desktop app's sidebar if any is open, otherwise expands them all.
 // Mods can't reach the sidebar, so this presses its headers through macOS Accessibility.
+// With `--look` it presses nothing. Prints how it leaves the sidebar, `open` or `closed`.
 // Exits 0 when done, 2 without the permission, 3 when no sidebar is showing.
 import AppKit
 
@@ -50,6 +51,8 @@ while Date().timeIntervalSince(start) < 3 {
     usleep(80_000)
 }
 let open = found.filter(isOpen)
-for h in open.isEmpty ? found : open { AXUIElementPerformAction(h, kAXPressAction as CFString) }
+let isLooking = CommandLine.arguments.contains("--look")
+if !isLooking { for h in open.isEmpty ? found : open { AXUIElementPerformAction(h, kAXPressAction as CFString) } }
 if !was { AXUIElementSetAttributeValue(app, manual as CFString, kCFBooleanFalse) }
-exit(found.isEmpty ? 3 : 0)
+if found.isEmpty { exit(3) }
+print(open.isEmpty == isLooking ? "closed" : "open")

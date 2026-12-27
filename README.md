@@ -26,7 +26,7 @@ Then start a new session in the desktop app. The two limits appear after Claude'
 
 `dailyShare` (18 by default) is how many points of the weekly limit one working day may use. 0 turns the mark off.
 
-`sidebarButton` (off by default, macOS only) adds a button at the right end of the row. If any project in the sidebar is open, it collapses them all. If they are all closed, it expands them all. It needs two things:
+`sidebarButton` (off by default, macOS only) adds a button at the right end of the row. If any project in the sidebar is open, it collapses them all. If they are all closed, it expands them all. The arrows show which one is next: pointing in collapses, pointing out expands. If you open or close a project by hand the arrows can be out of date, but the button still does the right thing. It needs two things:
 
 - Apple's command line tools: run `xcode-select --install` in a terminal.
 - Claude turned on in System Settings › Privacy & Security › Accessibility.

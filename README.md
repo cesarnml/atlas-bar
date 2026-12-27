@@ -9,7 +9,7 @@ A usage bar for Claude: one slim row above the prompt in the Claude desktop app'
 - **5-hour limit** and **Weekly limit** show the newest figures any of your sessions on this computer has seen.
 - **The mark on the weekly bar** is where today's share of the week ends: 18 points past wherever the meter stood when your day began, Monday to Friday. A day runs from 4 AM to 4 AM. If the week resets during the day, the mark moves to what is left of the share.
 
-On a narrow window the reset times go first, then the token counts and Atlas.
+On a narrow window the reset times go first, then the token counts and Atlas. The New session screen shows only the percentages, until you send your first message.
 
 ## Install
 

@@ -9,12 +9,14 @@ import { BLUE, viewOf } from './view'
 
 const view = atom({ plugin: 'atlas-bar', key: 'view' } as const, null)
 const isFolded = atom({ plugin: 'atlas-bar', key: 'isFolded' } as const, false)
+const isUnsent = atom({ plugin: 'atlas-bar', key: 'isUnsent' } as const, false)
 
 const LEDGER = 'limits' // in the store every session shares, so they all show the newest figures
 const TICK_MS = 60_000
 const REFRESH_MS = 3_000
 const SETTLE_MS = 1_000 // for the emptied context to be in place after a compact or a clear
 // Below these widths (in columns) the reset times go first, then the token counts.
+// The New session screen shows neither at any width: its prompt panel is narrower than a session's.
 const RESETS_FIT = 68
 const TOKENS_FIT = 56
 
@@ -22,12 +24,12 @@ const TOKENS_FIT = 56
 // No lit picture on hover: the app shows one as a card floating above the row.
 // Chevrons pointing in collapse, pointing out expand. The greys read on light and dark.
 const BUTTON_PX = 22
+const BUTTON_SPACES = 3 // about 4.4 px each, plus the app's padding: as wide as the picture
 const ATLAS_PX = 22
 const square = (paths: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="0.5" y="0.5" width="21" height="21" rx="5.5" fill="#808080" fill-opacity="0.2" stroke="#808080" stroke-opacity="0.6"/><path stroke="#8c8c8c" stroke-width="1.5" d="${paths}"/></svg>`
 const COLLAPSE = square('M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5')
 const EXPAND = square('M7.5 8.5 11 5 14.5 8.5M7.5 13.5 11 17 14.5 13.5')
-const CLEAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><rect width="22" height="22" fill="#808080" fill-opacity="0.01"/></svg>'
 const FOLDED = 'folded' // in the store every session shares: they all have the same sidebar
 const HELPER_MS = 60_000 // the first press may have to compile it
 const FOLDING_MS = 8_000 // as long as the helper lives
@@ -140,6 +142,9 @@ async function begin($: EngineInterface) {
   tick = $.clock.every(TICK_MS, () => void look($).catch(() => {}))
   // Never on a timer: a folder opened by hand can leave the icon behind, but a press always looks first.
   if (hasFold) void helper($, '--look').catch(() => {})
+  const sent = hasHadTurn ? undefined : await $.session.messages({ last: 1 }).catch(() => undefined)
+  // Asked again: the first prompt may have gone out while the messages were read.
+  await update($, isUnsent, () => !hasHadTurn && Array.isArray(sent) && sent.length === 0)
   await measure($, true)
   await look($)
 }
@@ -164,6 +169,7 @@ export const register: Register = (on, options) => {
 
   on('turn.start', ($, e, next) => {
     hasHadTurn = true
+    if (isOnDesktop) void update($, isUnsent, () => false).catch(() => {})
     return next(e)
   })
 
@@ -230,7 +236,9 @@ export const register: Register = (on, options) => {
     )
     const solid = (percent = 0): Segment[] => (percent > 0 ? [{ color: BLUE, width: percent }] : [])
     const divider = () => <Box width={0.1} backgroundColor="promptBorder" />
-    const hasResets = columns >= RESETS_FIT
+    const unsent = await read($, isUnsent)
+    const hasTokens = !unsent && columns >= TOKENS_FIT
+    const hasResets = !unsent && columns >= RESETS_FIT
 
     return (
       <Box flexDirection="row" width="100%" gap={1.5}>
@@ -239,18 +247,19 @@ export const register: Register = (on, options) => {
             <Svg source={atlas(context?.percent ?? 0)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
           </Box>
         ) : null}
-        {section('Context', context?.percent, columns >= TOKENS_FIT ? (context?.tokens ?? '') : '', context?.segments ?? [])}
+        {section('Context', context?.percent, hasTokens ? (context?.tokens ?? '') : '', context?.segments ?? [])}
         {divider()}
         {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent))}
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
         {hasFold ? (
           // The button lies over its picture and out of the flow, so it can't make the row taller.
-          <Box key="fold-area" flexShrink={0} alignSelf="center">
+          // It holds spaces, not a clear picture: the New session screen drew its label over the row instead of one.
+          <Box key="fold-area" flexShrink={0} alignSelf="center" alignItems="center" justifyContent="center">
             <Svg source={folded ? EXPAND : COLLAPSE} alt="" width={BUTTON_PX} height={BUTTON_PX} />
-            <Box position="absolute" top={0} left={0}>
+            <Box position="absolute">
               <Button key="fold" label={folded ? 'Expand all projects' : 'Collapse all projects'} plain onPress={() => fold($)}>
-                <Box><Svg source={CLEAR} alt="" width={BUTTON_PX} height={BUTTON_PX} /></Box>
+                <Text>{' '.repeat(BUTTON_SPACES)}</Text>
               </Button>
             </Box>
           </Box>

@@ -29,13 +29,14 @@ const BAND = (columns: number) =>
     props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: columns, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   }) as const
 
-const world = { breakdown, modelSettings: {} as Record<string, unknown> }
+const world = { breakdown, modelSettings: {} as Record<string, unknown>, messages: [{ role: 'user', text: 'hi' }] as unknown[] }
 const begin = async ($: any, on: any) => {
   const clock = mock.clock(on, { now })
   mock.store(on)
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('session.usage', () => ({ value: { startedAt: now, context: { window: 1_000_000, breakdown: world.breakdown }, rateLimits: limits } }))
   on('session.measure', (_: unknown, e: any) => ({ changed: e.changed }))
+  on('session.messages', () => ({ value: world.messages }))
   on('settings.read', () => ({ value: { modelSettings: world.modelSettings } }))
   on('command.run', () => ({ text: '' }))
   on('session.surfaces', () => ({ value: ['desktop'] }))
@@ -60,6 +61,19 @@ test('shows context, both limits and their resets once a turn reports them', asy
   const narrow = await $.ui.mount({ ...BAND(50), surface: 'desktop' })
   expect(await texts(narrow)).toEqual(['Context', '72%', '5-hour limit', '43%', 'Weekly limit', '12%'])
   await narrow.unmount()
+})
+
+test('the New session screen shows names and percentages only, until the first prompt goes out', async ($: any, on: any) => {
+  world.messages = []
+  const clock = await begin($, on)
+  world.messages = [{ role: 'user', text: 'hi' }]
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await texts(ui)).toEqual(['Context', '72%', '5-hour limit', '–', 'Weekly limit', '–'])
+  await $.turn.start({ turnId: 't', prompt: 'hi' })
+  await $.session.measure(measured)
+  await clock.settle()
+  expect(await texts(ui)).toEqual(['Context', '72%', '287K / 400K', '5-hour limit', '43%', '9:10 AM', 'Weekly limit', '12%', 'Dec 31'])
+  await ui.unmount()
 })
 
 test('limits read before the first turn may be old, so they are not kept', async ($: any, on: any) => {

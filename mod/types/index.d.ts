@@ -10,6 +10,6 @@ export type View = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'atlas-bar': { view: View | null; isFolded: boolean; isUnsent: boolean }
+    'atlas-bar': { view: View | null; isFolded: boolean; isHidden: boolean; isUnsent: boolean }
   }
 }

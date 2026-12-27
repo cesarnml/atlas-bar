@@ -9,6 +9,7 @@ import { BLUE, viewOf } from './view'
 
 const view = atom({ plugin: 'atlas-bar', key: 'view' } as const, null)
 const isFolded = atom({ plugin: 'atlas-bar', key: 'isFolded' } as const, false)
+const isHidden = atom({ plugin: 'atlas-bar', key: 'isHidden' } as const, false)
 const isUnsent = atom({ plugin: 'atlas-bar', key: 'isUnsent' } as const, false)
 
 const LEDGER = 'limits' // in the store every session shares, so they all show the newest figures
@@ -31,6 +32,8 @@ const square = (paths: string) =>
 const COLLAPSE = square('M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5')
 const EXPAND = square('M7.5 8.5 11 5 14.5 8.5M7.5 13.5 11 17 14.5 13.5')
 const FOLDED = 'folded' // in the store every session shares: they all have the same sidebar
+const HIDDEN = 'hidden' // in the store every session shares: hidden in one, it is hidden in all
+const COMMAND = 'atlasbar'
 const HELPER_MS = 60_000 // the first press may have to compile it
 const FOLDING_MS = 8_000 // as long as the helper lives
 /** What went wrong, by the helper's exit code. */
@@ -77,6 +80,21 @@ async function redraw($: EngineInterface) {
   const next = viewOf(breakdown, ledger, share, await $.clock.now())
   if (JSON.stringify(next) !== JSON.stringify(await read($, view))) await update($, view, () => next)
   if (hasFold) await refold($)
+  await rehide($)
+}
+
+/** Hides or shows the row if `/atlasbar` was run, here or in another session. */
+async function rehide($: EngineInterface) {
+  const now = (await $.store.get(HIDDEN)) === true
+  if (now !== (await read($, isHidden))) await update($, isHidden, () => now)
+}
+
+/** `/atlasbar`: hides the row if it shows here, otherwise shows it. */
+async function toggle($: EngineInterface) {
+  const hide = !(await read($, isHidden))
+  await $.store.set(HIDDEN, hide)
+  await update($, isHidden, () => hide)
+  return hide ? `Atlas Bar is hidden. Type /${COMMAND} to show it again.` : 'Atlas Bar is showing.'
 }
 
 /** `summary` is estimated locally: no request, no tokens. */
@@ -138,6 +156,7 @@ async function fold($: EngineInterface) {
 /** The clock moves the day, the resets and what other sessions reported. Nothing runs where nothing is drawn. */
 async function begin($: EngineInterface) {
   isOnDesktop = true
+  await rehide($)
   tick?.cancel()
   tick = $.clock.every(TICK_MS, () => void look($).catch(() => {}))
   // Never on a timer: a folder opened by hand can leave the icon behind, but a press always looks first.
@@ -156,6 +175,8 @@ export const register: Register = (on, options) => {
   hasFold = options.sidebarButton === true
 
   on('session.start', async ($, e, next) => {
+    // Immediate: it answers while Claude works, and never waits for the turn to end.
+    await $.command.register({ name: COMMAND, description: 'Show or hide Atlas Bar', immediate: true }).catch(() => {})
     const started = await next(e)
     if ((await $.session.surfaces()).includes('desktop')) void begin($).catch(() => {})
     return started
@@ -200,6 +221,9 @@ export const register: Register = (on, options) => {
     })
   }
 
+  // For the person alone: Claude has no use for it.
+  on('command.run', { command: COMMAND }, async $ => ({ text: await toggle($), isTextDisplayOnly: true as const }))
+
   // `/clear` ends the conversation and starts the next one without a `session.start`.
   on('session.end', { reason: 'clear' }, async ($, e, next) => {
     if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
@@ -209,7 +233,7 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
     const shown = await read($, view)
-    if (!shown) return next(e)
+    if (!shown || (await read($, isHidden))) return next(e)
 
     const { Box, Text, Button, Svg } = $.ui.resolve(e)
     const columns = e.props.bodyColumns

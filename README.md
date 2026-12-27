@@ -25,6 +25,10 @@ claude plugin install atlas-bar@atlas-bar
 
 Then start a new session in the desktop app. The two limits appear after Claude's first reply. They need a Claude subscription.
 
+## Show or hide it
+
+Type `/atlasbar` to hide Atlas Bar, and again to bring it back. It stays that way in new sessions. Other open sessions follow within a minute.
+
 ## Settings
 
 `dailyShare` (18 by default) is how many points of the weekly limit one working day may use. 0 turns the mark off.
@@ -38,7 +42,7 @@ Then start a new session in the desktop app. The two limits appear after Claude'
 
 ## What it reads and keeps
 
-It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls and doesn't read your messages or files. It reads your auto-compact setting to notice when you change it. It keeps the last limits it saw, and whether the sidebar was collapsed, in its own plugin storage.
+It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls and doesn't read your messages or files. It reads your auto-compact setting to notice when you change it. It keeps the last limits it saw, whether the sidebar was collapsed and whether Atlas Bar is hidden, in its own plugin storage.
 
 Mods can't reach the sidebar, so the sidebar button runs a small program that presses the project headers through macOS Accessibility. Its source is in `mod/helper`. It is compiled on your Mac and kept in `~/Library/Caches/atlas-bar`. With the button off, the mod runs no programs.
 

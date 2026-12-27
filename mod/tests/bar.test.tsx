@@ -30,12 +30,13 @@ const BAND = (columns: number) =>
   }) as const
 
 const world = { breakdown, modelSettings: {} as Record<string, unknown>, messages: [{ role: 'user', text: 'hi' }] as unknown[] }
-const begin = async ($: any, on: any) => {
+const begin = async ($: any, on: any, stored: Record<string, unknown> = {}) => {
   const clock = mock.clock(on, { now })
-  mock.store(on)
+  mock.store(on, stored)
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('session.usage', () => ({ value: { startedAt: now, context: { window: 1_000_000, breakdown: world.breakdown }, rateLimits: limits } }))
   on('session.measure', (_: unknown, e: any) => ({ changed: e.changed }))
+  on('command.register', () => ({ value: {} }))
   on('session.messages', () => ({ value: world.messages }))
   on('settings.read', () => ({ value: { modelSettings: world.modelSettings } }))
   on('command.run', () => ({ text: '' }))
@@ -73,6 +74,29 @@ test('the New session screen shows names and percentages only, until the first p
   await $.session.measure(measured)
   await clock.settle()
   expect(await texts(ui)).toEqual(['Context', '72%', '287K / 400K', '5-hour limit', '43%', '9:10 AM', 'Weekly limit', '12%', 'Dec 31'])
+  await ui.unmount()
+})
+
+test('/atlasbar hides the row, then shows it again', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  const isShown = async () => (await texts(ui)).includes('Context')
+  expect(await isShown()).toBe(true)
+  expect((await $.command.run({ command: 'atlasbar', args: '' })).text).toBe('Atlas Bar is hidden. Type /atlasbar to show it again.')
+  expect(await isShown()).toBe(false)
+  await clock.advance(60_000)
+  expect(await isShown()).toBe(false) // it was kept, so the minute's round doesn't bring it back
+  expect((await $.command.run({ command: 'atlasbar', args: '' })).text).toBe('Atlas Bar is showing.')
+  expect(await isShown()).toBe(true)
+  await ui.unmount()
+})
+
+test('hidden in another session, the row stays hidden in this one', async ($: any, on: any) => {
+  await begin($, on, { hidden: true })
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await texts(ui)).not.toContain('Context')
+  await $.command.run({ command: 'atlasbar', args: '' })
+  expect(await texts(ui)).toContain('Context')
   await ui.unmount()
 })
 

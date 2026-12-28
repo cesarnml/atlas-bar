@@ -40,6 +40,7 @@ const begin = async ($: any, on: any, stored: Record<string, unknown> = {}) => {
   on('session.messages', () => ({ value: world.messages }))
   on('settings.read', () => ({ value: { modelSettings: world.modelSettings } }))
   on('command.run', () => ({ text: '' }))
+  on('session.id', () => ({ value: 'here' }))
   on('session.surfaces', () => ({ value: ['desktop'] }))
   on('session.compact', (_: unknown, e: any) => ({ messages: e.messages }))
   on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
@@ -48,7 +49,7 @@ const begin = async ($: any, on: any, stored: Record<string, unknown> = {}) => {
   return clock
 }
 const measured = { context: { window: 1_000_000 }, rateLimits: limits, changed: ['rateLimits'] }
-const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
+const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((t: string) => t.trim() !== '') // a button over a picture holds spaces
 
 test('shows context, both limits and their resets once a turn reports them', async ($: any, on: any) => {
   const clock = await begin($, on)
@@ -135,7 +136,7 @@ test('the sidebar button is there only when it is turned on', async ($: any, on:
   on('process.run', (_: unknown, e: any) => { ran.push([...e.argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
   await begin($, on)
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
-  expect((await ui.findAll({ type: 'Button' })).length).toBe(0)
+  expect((await ui.findAll({ type: 'Button' })).map((b: any) => b.props.label)).toEqual(['Session history'])
   expect(ran).toEqual([])
   await ui.unmount()
 })
@@ -200,10 +201,10 @@ test('Atlas carries a globe that fills with the context, unless he is turned off
     await ui.unmount()
     return count
   }
-  expect(await drawn(120)).toBe(1)
+  expect(await drawn(120)).toBe(2) // Atlas and the pie
   expect(await drawn(50)).toBe(0)
   const globe = (percent: number) => /<rect[^>]* y="([^"]+)"[^>]* fill="([^"]+)"/.exec(atlas(percent))?.slice(1)
-  expect(globe(0)).toEqual(['13.00', '#4A73C4'])
+  expect(globe(0)).toEqual(['13.00', '#4C9A63'])
   expect(globe(130)).toEqual(['6.40', '#D9642F'])
 })
 
@@ -217,7 +218,7 @@ test('Atlas sinks in four steps, and only at those', () => {
 test('Atlas can be turned off', { options: { atlas: false } }, async ($: any, on: any) => {
   await begin($, on)
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
-  expect((await ui.findAll({ type: 'Svg' })).length).toBe(0)
+  expect((await ui.findAll({ type: 'Svg' })).length).toBe(1) // only the pie
   await ui.unmount()
 })
 
@@ -231,7 +232,7 @@ test('the reserve starts at 5%, and a pick is kept and moves the mark', async ($
   // The box before the line is what pushes it along the bar.
   const mark = async () => {
     const boxes = await ui.findAll({ type: 'Box' })
-    return boxes[boxes.findIndex((b: any) => b.props.width === 0.25) - 1].props.width
+    return boxes[boxes.findLastIndex((b: any) => b.props.width === 0.25) - 1].props.width
   }
   expect(await picked()).toBe('5')
   expect(await mark()).toBe('24%')
@@ -246,5 +247,23 @@ test('a reserve picked in another session is used here', async ($: any, on: any)
   await begin($, on, { reserve: 0 })
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
   expect((await ui.find({ key: 'reserve' })).props.value).toBe('0')
+  await ui.unmount()
+})
+
+test('the pie counts the fullest each session got, and a press says the numbers', async ($: any, on: any) => {
+  const toasts: string[] = []
+  on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
+  const old = { peak: 90, at: now - 8 * 24 * 3_600_000 }
+  const clock = await begin($, on, { peaks: { other: { peak: 45, at: now }, old } })
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  await ui.press({ key: 'history' })
+  await $.turn.start({ turnId: 't', prompt: 'hi' })
+  await $.session.measure(measured)
+  await clock.settle()
+  await ui.press({ key: 'history' })
+  expect(toasts).toEqual([
+    'Sessions in the last 7 days, by fullest context: 0 under 30%, 1 at 30–59%, 0 at 60–84%, 0 at 85% or more.',
+    'Sessions in the last 7 days, by fullest context: 0 under 30%, 1 at 30–59%, 1 at 60–84%, 0 at 85% or more.',
+  ])
   await ui.unmount()
 })

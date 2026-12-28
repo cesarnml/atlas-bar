@@ -3,6 +3,8 @@ import type { EngineInterface, Register, SessionContextBreakdown, SessionRateLim
 
 import type { Segment } from '../types'
 import { atlas } from './atlas'
+import { notePeak, pie, summary } from './history'
+import type { Peaks } from './history'
 import { record } from './limits'
 import type { Ledger, Limit } from './limits'
 import { BLUE, viewOf } from './view'
@@ -20,6 +22,7 @@ const SETTLE_MS = 1_000 // for the emptied context to be in place after a compac
 // The New session screen shows neither at any width: its prompt panel is narrower than a session's.
 const RESETS_FIT = 68
 const TOKENS_FIT = 56
+const PEAKS = 'peaks' // in the store every session shares
 const RESERVE = 'reserve' // in the store every session shares
 const RESERVES = [0, 5, 10]
 const DEFAULT_RESERVE = 5
@@ -56,19 +59,13 @@ const limitOf = (limits: readonly SessionRateLimit[], kind: string): Limit | und
 async function keep($: EngineInterface, limits: readonly SessionRateLimit[]) {
   const reading = { fiveHour: limitOf(limits, 'five_hour'), weekly: limitOf(limits, 'seven_day') }
   if (!reading.fiveHour && !reading.weekly) return
-  // Another session may write in between: then read again and add this reading to what it wrote.
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const held = await $.store.get(LEDGER, { isVersioned: true })
-    const before = (held.value ?? {}) as Ledger
-    const after = record(before, reading, await $.clock.now())
-    if (JSON.stringify(after) === JSON.stringify(before)) return
-    if ((await $.store.set(LEDGER, after, { ifVersion: held.version })).isSet) return
-  }
+  await change<Ledger>($, LEDGER, (held, now) => record(held, reading, now))
 }
 
 let breakdown: SessionContextBreakdown | undefined
 let measuredAt = -Infinity
 let hasHadTurn = false
+let isCounted = false // has this conversation had a turn? `/clear` starts another
 let isOnDesktop = false
 let hasAtlas = true
 let hasFold = false
@@ -76,12 +73,23 @@ let windowSetting: string | undefined
 let foldingUntil = 0
 let tick: { cancel: () => void } | undefined
 
+/** Adds to what every session reads. Another may write in between: then read again and add to what it wrote. */
+async function change<T>($: EngineInterface, key: string, add: (held: T, now: number) => T) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const held = await $.store.get(key, { isVersioned: true })
+    const before = (held.value ?? {}) as T
+    const after = add(before, await $.clock.now())
+    if (JSON.stringify(after) === JSON.stringify(before)) return
+    if ((await $.store.set(key, after, { ifVersion: held.version })).isSet) return
+  }
+}
+
 /** Draws again only when something the row shows has changed. */
 async function redraw($: EngineInterface) {
   const ledger = ((await $.store.get(LEDGER)) ?? {}) as Ledger
   const stored = await $.store.get(RESERVE)
   const reserve = typeof stored === 'number' && RESERVES.includes(stored) ? stored : DEFAULT_RESERVE
-  const next = viewOf(breakdown, ledger, reserve, await $.clock.now())
+  const next = viewOf(breakdown, ledger, reserve, ((await $.store.get(PEAKS)) ?? {}) as Peaks, await $.clock.now())
   if (JSON.stringify(next) !== JSON.stringify(await read($, view))) await update($, view, () => next)
   if (hasFold) await refold($)
   await rehide($)
@@ -112,6 +120,11 @@ async function measure($: EngineInterface, isForced = false) {
   if (isForced || now - measuredAt >= REFRESH_MS) {
     measuredAt = now
     breakdown = (await $.session.usage({ breakdown: 'summary' })).context.breakdown ?? breakdown
+  }
+  if (isCounted && breakdown) {
+    const id = await $.session.id()
+    const { percentage } = breakdown
+    await change<Peaks>($, PEAKS, (held, at) => notePeak(held, id, Math.round(percentage), at))
   }
   await redraw($)
 }
@@ -197,6 +210,7 @@ export const register: Register = (on, options) => {
 
   on('turn.start', ($, e, next) => {
     hasHadTurn = true
+    isCounted = true
     if (isOnDesktop) void update($, isUnsent, () => false).catch(() => {})
     return next(e)
   })
@@ -214,6 +228,8 @@ export const register: Register = (on, options) => {
   })
 
   on('session.compact', async ($, e, next) => {
+    // The fullest it gets is just before.
+    if (isOnDesktop) await measure($, true).catch(() => {})
     const compacted = await next(e)
     if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
     return compacted
@@ -233,6 +249,7 @@ export const register: Register = (on, options) => {
 
   // `/clear` ends the conversation and starts the next one without a `session.start`.
   on('session.end', { reason: 'clear' }, async ($, e, next) => {
+    isCounted = false
     if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
     return next(e)
   })
@@ -245,7 +262,7 @@ export const register: Register = (on, options) => {
     const { Box, Text, Button, Select, Svg } = $.ui.resolve(e)
     const columns = e.props.bodyColumns
     const folded = hasFold && (await read($, isFolded))
-    const { context, fiveHour, weekly } = shown
+    const { context, fiveHour, weekly, history } = shown
 
     const section = (label: string, percent: number | undefined, detail: string, parts: Segment[], mark: number | null = null) => (
       <Box flexDirection="column" flexGrow={1} width="30%" gap={0.15}>
@@ -278,9 +295,19 @@ export const register: Register = (on, options) => {
             <Svg source={atlas(context?.percent ?? 0)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
           </Box>
         ) : null}
+        {columns >= TOKENS_FIT ? (
+          <Box key="history-area" flexShrink={0} alignSelf="center" alignItems="center" justifyContent="center">
+            <Svg source={pie(history)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
+            <Box position="absolute">
+              <Button key="history" label="Session history" plain onPress={() => $.ui.toast(summary(history))}>
+                <Text>{' '.repeat(BUTTON_SPACES)}</Text>
+              </Button>
+            </Box>
+          </Box>
+        ) : null}
         {section('Context', context?.percent, hasTokens ? (context?.tokens ?? '') : '', context?.segments ?? [])}
         {divider()}
-        {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent))}
+        {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent), fiveHour?.mark ?? null)}
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
         {columns >= TOKENS_FIT ? (

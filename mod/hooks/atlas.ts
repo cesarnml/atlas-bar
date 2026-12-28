@@ -4,10 +4,10 @@ const RADIUS = 6.2
 
 type Pose = { from: number; fill: string; globe: [number, number]; head: [number, number]; limbs: [string, number][] }
 
-const POSES: Pose[] = [
+export const POSES: Pose[] = [
   {
     from: 0, // standing, the globe like a backpack
-    fill: '#4A73C4',
+    fill: '#4C9A63',
     globe: [7.4, 6.8],
     head: [17.2, 4.7],
     limbs: [
@@ -54,9 +54,11 @@ const POSES: Pose[] = [
   },
 ]
 
+export const poseOf = (percent: number) => POSES.findLast(p => percent >= p.from) ?? POSES[0]!
+
 export const atlas = (percent: number) => {
   const full = Math.min(100, Math.max(0, percent))
-  const pose = POSES.findLast(p => full >= p.from) ?? POSES[0]!
+  const pose = poseOf(full)
   const [x, y] = pose.globe
   const height = (2 * RADIUS * full) / 100
   const limbs = pose.limbs.map(([d, width]) => `<path d="${d}" stroke-width="${width}"/>`).join('')

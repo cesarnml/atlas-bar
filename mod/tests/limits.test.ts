@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { current, dayKey, markAt, record } from '../hooks/limits'
+import { countsOf, notePeak, pie, summary } from '../hooks/history'
+import type { Peaks } from '../hooks/history'
+import { current, dayKey, markAt, paceAt, record } from '../hooks/limits'
 import type { Ledger } from '../hooks/limits'
 import { resetLabel, segmentsOf, short } from '../hooks/view'
 
@@ -81,4 +83,28 @@ test('segments add up to the rounded total', async () => {
   const parts = Array.from({ length: 8 }, (_, i) => ({ color: `c${i}`, tokens: 1_400 }))
   expect(segmentsOf(parts, 100_000).reduce((n, s) => n + s.width, 0)).toBe(11)
   expect(segmentsOf([{ color: 'a', tokens: 500 }], 100)).toEqual([{ color: 'a', width: 100 }])
+})
+
+test('the 5-hour mark moves evenly through the window, and is gone without a reset time', async () => {
+  const limit = { percent: 10, resetsAt: at(24, 14) }
+  expect(paceAt(limit, at(24, 9))).toBe(0)
+  expect(paceAt(limit, at(24, 11))).toBe(40)
+  expect(paceAt(limit, at(24, 15))).toBe(100)
+  expect(paceAt({ percent: 0, resetsAt: null }, at(24, 11))).toBe(null)
+})
+
+test('a session keeps its fullest context, and drops out after 7 days', async () => {
+  let peaks: Peaks = notePeak({}, 'a', 62, at(24, 9))
+  peaks = notePeak(peaks, 'a', 12, at(24, 12))
+  peaks = notePeak(peaks, 'b', 85, at(24, 12))
+  expect(countsOf(peaks, at(24, 13))).toEqual([0, 0, 1, 1])
+  expect(countsOf(peaks, at(31, 13))).toEqual([0, 0, 0, 0])
+  expect(Object.keys(notePeak(peaks, 'c', 1, at(31, 13)))).toEqual(['c'])
+  expect(summary([0, 0, 0, 0])).toBe('No sessions counted in the last 7 days.')
+})
+
+test('the pie has a slice for each stage that has sessions', async () => {
+  expect(pie([0, 0, 0, 0])).toContain('fill-opacity')
+  expect(pie([3, 0, 0, 0])).toContain('<circle')
+  expect(pie([14, 6, 3, 1]).match(/<path/g)?.length).toBe(4)
 })

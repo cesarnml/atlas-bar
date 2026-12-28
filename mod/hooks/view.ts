@@ -1,7 +1,9 @@
 import type { SessionContextBreakdown } from 'claude-code'
 
 import type { Segment, View } from '../types'
-import { current, markAt } from './limits'
+import { countsOf } from './history'
+import type { Peaks } from './history'
+import { current, markAt, paceAt } from './limits'
 import type { Ledger, Limit } from './limits'
 
 export const BLUE = '#3D6DB5'
@@ -71,15 +73,16 @@ const contextOf = (b: SessionContextBreakdown): View['context'] => {
   }
 }
 
-export const viewOf = (b: SessionContextBreakdown | undefined, held: Ledger, reserve: number, now: number): View => {
+export const viewOf = (b: SessionContextBreakdown | undefined, held: Ledger, reserve: number, peaks: Peaks, now: number): View => {
   const ledger = current(held, now)
   const { fiveHour, weekly } = ledger
   return {
     context: b ? contextOf(b) : null,
-    fiveHour: fiveHour ? { percent: Math.round(fiveHour.percent), reset: resetLabel(fiveHour, now, true) } : null,
+    fiveHour: fiveHour ? { percent: Math.round(fiveHour.percent), reset: resetLabel(fiveHour, now, true), mark: paceAt(fiveHour, now) } : null,
     weekly: weekly
       ? { percent: Math.round(weekly.percent), reset: resetLabel(weekly, now), mark: markAt(ledger, reserve, now) }
       : null,
     reserve,
+    history: countsOf(peaks, now),
   }
 }

@@ -8,6 +8,7 @@ export type Ledger = { fiveHour?: Limit; weekly?: Limit; day?: Day }
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
+const FIVE_HOURS = 5 * HOUR
 // A day runs from 4 AM, so work past midnight still counts as the evening before.
 const DAY_STARTS_AT = 4 * HOUR
 // Sessions reporting at the same time can differ by a point; a bigger drop is a real reset.
@@ -72,3 +73,7 @@ export const markAt = (ledger: Ledger, reserve: number, now: number): number | n
   const share = Math.max(0, 100 - reserve - day.start) / daysLeft(ledger.weekly.resetsAt, now)
   return Math.min(100, day.start + Math.max(0, share - day.carried))
 }
+
+/** How far through its 5 hours the window is, 0 to 100: where an even pace would have the bar. */
+export const paceAt = (limit: Limit, now: number): number | null =>
+  limit.resetsAt === null ? null : Math.min(100, Math.max(0, (1 - (limit.resetsAt - now) / FIVE_HOURS) * 100))

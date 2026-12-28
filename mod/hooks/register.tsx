@@ -270,7 +270,7 @@ export const register: Register = (on, options) => {
     const { Box, Text, Svg } = $.ui.resolve(e)
     return (
       <Box flexDirection="column" gap={1}>
-        <Text bold>Atlas Bar</Text>
+        <Text bold>Atlas Bar · last 7 days</Text>
         <Box flexDirection="row" alignItems="center" gap={3}>
           <Box flexShrink={0}>
             <Svg source={pie(counts)} alt="" width={PIE_PX} height={PIE_PX} />

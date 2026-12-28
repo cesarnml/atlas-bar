@@ -268,7 +268,7 @@ test('the pie counts the fullest each session got, and a press types the command
   expect(printed).toBe(`\n${lines.join('\n')}`)
 
   const row = await $.ui.mount({ plugin: 'atlas-bar', component: 'CommandOutput', props: { command: 'atlasbar', args: 'history', text: `atlas-bar: ${printed}`, isErrored: false }, surface: 'desktop' })
-  expect(await texts(row)).toEqual(['Atlas Bar', ...lines])
+  expect(await texts(row)).toEqual(['Atlas Bar · last 7 days', ...lines])
   expect((await row.findAll({ type: 'Svg' })).length).toBe(1)
   await row.unmount()
 

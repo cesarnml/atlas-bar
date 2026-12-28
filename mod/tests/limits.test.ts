@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { countsOf, notePeak, pie, summary } from '../hooks/history'
+import { historyOf, noteCompaction, notePeak, pie, summary } from '../hooks/history'
 import type { Peaks } from '../hooks/history'
 import { current, dayKey, markAt, paceAt, record } from '../hooks/limits'
 import type { Ledger } from '../hooks/limits'
@@ -93,14 +93,17 @@ test('the 5-hour mark moves evenly through the window, and is gone without a res
   expect(paceAt({ percent: 0, resetsAt: null }, at(24, 11))).toBe(null)
 })
 
-test('a session keeps its fullest context, and drops out after 7 days', async () => {
-  let peaks: Peaks = notePeak({}, 'a', 62, at(24, 9))
-  peaks = notePeak(peaks, 'a', 12, at(24, 12))
-  peaks = notePeak(peaks, 'b', 85, at(24, 12))
-  expect(countsOf(peaks, at(24, 13))).toEqual([0, 0, 1, 1])
-  expect(countsOf(peaks, at(31, 13))).toEqual([0, 0, 0, 0])
-  expect(Object.keys(notePeak(peaks, 'c', 1, at(31, 13)))).toEqual(['c'])
-  expect(summary([0, 0, 0, 0])).toBe('No sessions counted in the last 7 days.')
+test('a session keeps its most tokens and the limit at that moment, and drops out after 7 days', async () => {
+  let peaks: Peaks = notePeak({}, 'a', 250_000, 300_000, at(24, 9))
+  peaks = notePeak(peaks, 'a', 40_000, 400_000, at(24, 12)) // raised, then compacted
+  peaks = noteCompaction(peaks, 'a', at(24, 12))
+  peaks = notePeak(peaks, 'b', 310_000, 400_000, at(24, 12))
+  expect(peaks.a).toEqual({ tokens: 250_000, window: 300_000, limit: 400_000, raised: true, compactions: 1, at: at(24, 12) })
+  const old = { ...peaks, old: { peak: 90, at: at(24, 12) } } as Peaks
+  expect(historyOf(old, at(24, 13))).toEqual({ counts: [0, 0, 1, 1], raised: 1, compacted: 1 })
+  expect(historyOf(peaks, at(31, 13)).counts).toEqual([0, 0, 0, 0])
+  expect(Object.keys(notePeak(peaks, 'c', 1, 300_000, at(31, 13)))).toEqual(['c'])
+  expect(summary(historyOf({}, at(24, 13)))).toBe('No sessions counted in the last 7 days.')
 })
 
 test('the pie has a slice for each stage that has sessions', async () => {

@@ -1,7 +1,7 @@
 import type { SessionContextBreakdown } from 'claude-code'
 
 import type { Segment, View } from '../types'
-import { countsOf } from './history'
+import { historyOf } from './history'
 import type { Peaks } from './history'
 import { current, markAt, paceAt } from './limits'
 import type { Ledger, Limit } from './limits'
@@ -83,6 +83,6 @@ export const viewOf = (b: SessionContextBreakdown | undefined, held: Ledger, res
       ? { percent: Math.round(weekly.percent), reset: resetLabel(weekly, now), mark: markAt(ledger, reserve, now) }
       : null,
     reserve,
-    history: countsOf(peaks, now),
+    history: historyOf(peaks, now),
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "atlas-bar",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "description": "A usage bar for the Claude desktop app: context, the 5-hour limit and the weekly limit in one slim row above the prompt, with Atlas carrying the weight.",
   "author": { "name": "CesarNML", "url": "https://github.com/cesarnml" },
   "homepage": "https://github.com/cesarnml/atlas-bar",

@@ -8,8 +8,8 @@ export type View = {
   weekly: { percent: number; reset: string; mark: number | null } | null
   /** Points of the weekly limit kept out of the daily shares: 0, 5 or 10. */
   reserve: number
-  /** Sessions of the last 7 days by the fullest their context got, one count per Atlas stage. */
-  history: number[]
+  /** Sessions of the last 7 days: one count per token band, and how many raised the limit or compacted. */
+  history: { counts: number[]; raised: number; compacted: number }
 }
 
 declare module 'claude-code' {

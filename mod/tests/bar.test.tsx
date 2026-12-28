@@ -251,20 +251,15 @@ test('a reserve picked in another session is used here', async ($: any, on: any)
 })
 
 test('the pie counts the fullest each session got, and a press types the command that prints it', async ($: any, on: any) => {
-  const old = { peak: 90, at: now - 8 * 24 * 3_600_000 }
+  const old = { tokens: 350_000, at: now - 8 * 24 * 3_600_000 }
   let draft = ''
   const toasts: string[] = []
   on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }))
   on('prompt.fill', (_: unknown, e: any) => { draft = e.text; return { isFilled: true, text: draft, cursor: draft.length } })
   on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
-  await begin($, on, { peaks: { other: { peak: 45, at: now }, old } })
+  await begin($, on, { peaks: { other: { tokens: 150_000, raised: true, at: now }, old } })
   const printed = (await $.command.run({ command: 'atlasbar', args: 'history' })).text
-  const lines = [
-    'Standing (under 30% context): 0 sessions, 0%',
-    'Bent over (30–59% context): 1 session, 100%',
-    'Kneeling (60–84% context): 0 sessions, 0%',
-    'Flat (85% or more context): 0 sessions, 0%',
-  ]
+  const lines = ['Under 100K: 0 sessions, 0%', '100–200K: 1 session, 100%', '200–300K: 0 sessions, 0%', '300K or more: 0 sessions, 0%', 'Limit raised in 1, compacted in 0']
   expect(printed).toBe(`\n${lines.join('\n')}`)
 
   const row = await $.ui.mount({ plugin: 'atlas-bar', component: 'CommandOutput', props: { command: 'atlasbar', args: 'history', text: `atlas-bar: ${printed}`, isErrored: false }, surface: 'desktop' })
@@ -281,4 +276,16 @@ test('the pie counts the fullest each session got, and a press types the command
   expect(draft).toBe('half a thought')
   expect(toasts).toEqual(['Press Enter to see your session history.', 'To see your session history, send /atlasbar history on its own.'])
   await ui.unmount()
+})
+
+test('a compaction and a raised limit show up under the chart', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  await $.turn.start({ turnId: 't', prompt: 'hi' })
+  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'hi', toolUses: [] }] })
+  world.breakdown = { ...breakdown, rawMaxTokens: 500_000 }
+  await $.command.run({ command: 'autocompact', args: '500000' })
+  await clock.advance(2_000)
+  expect((await $.command.run({ command: 'atlasbar', args: 'history' })).text).toContain('200–300K: 1 session, 100%')
+  expect((await $.command.run({ command: 'atlasbar', args: 'history' })).text).toContain('Limit raised in 1, compacted in 1')
+  world.breakdown = breakdown
 })

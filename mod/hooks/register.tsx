@@ -3,7 +3,7 @@ import type { EngineInterface, Register, SessionContextBreakdown, SessionRateLim
 
 import type { Segment } from '../types'
 import { atlas, POSES } from './atlas'
-import { countsIn, linesOf, notePeak, pie, summary } from './history'
+import { footnoteOf, historyIn, historyOf, linesOf, noteCompaction, notePeak, pie, summary } from './history'
 import type { Peaks } from './history'
 import { record } from './limits'
 import type { Ledger, Limit } from './limits'
@@ -124,8 +124,8 @@ async function measure($: EngineInterface, isForced = false) {
   }
   if (isCounted && breakdown) {
     const id = await $.session.id()
-    const { percentage } = breakdown
-    await change<Peaks>($, PEAKS, (held, at) => notePeak(held, id, Math.round(percentage), at))
+    const { totalTokens, rawMaxTokens } = breakdown
+    await change<Peaks>($, PEAKS, (held, at) => notePeak(held, id, totalTokens, rawMaxTokens, at))
   }
   await redraw($)
 }
@@ -244,6 +244,11 @@ export const register: Register = (on, options) => {
     // The fullest it gets is just before.
     if (isOnDesktop) await measure($, true).catch(() => {})
     const compacted = await next(e)
+    // A precompute only prepares one, and a skipped or a subagent's compaction isn't this session's.
+    if (isOnDesktop && e.agentId === undefined && e.trigger !== 'precompute' && !('skip' in compacted && compacted.skip)) {
+      const id = await $.session.id()
+      await change<Peaks>($, PEAKS, (held, at) => noteCompaction(held, id, at)).catch(() => {})
+    }
     if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
     return compacted
   })
@@ -259,14 +264,15 @@ export const register: Register = (on, options) => {
 
   // For the person alone: Claude has no use for it.
   on('command.run', { command: COMMAND }, async ($, e) => {
-    const text = e.args.trim() === 'history' ? summary((await read($, view))?.history ?? []) : await toggle($)
+    const text = e.args.trim() === 'history' ? summary((await read($, view))?.history ?? historyOf({}, 0)) : await toggle($)
     return { text, isTextDisplayOnly: true as const }
   })
 
   on('ui.render', { component: 'CommandOutput' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.command !== COMMAND) return next(e)
-    const counts = countsIn(e.props.text)
-    if (!counts) return next(e)
+    const printed = historyIn(e.props.text)
+    if (!printed) return next(e)
+    const { counts } = printed
     const { Box, Text, Svg } = $.ui.resolve(e)
     return (
       <Box flexDirection="column" gap={1}>
@@ -284,6 +290,7 @@ export const register: Register = (on, options) => {
             ))}
           </Box>
         </Box>
+        <Text dimColor>{footnoteOf(printed)}</Text>
       </Box>
     )
   })
@@ -331,7 +338,7 @@ export const register: Register = (on, options) => {
         ) : null}
         {columns >= TOKENS_FIT ? (
           <Box key="history-area" flexShrink={0} alignSelf="center" alignItems="center" justifyContent="center">
-            <Svg source={pie(history)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
+            <Svg source={pie(history.counts)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
             <Box position="absolute">
               <Button key="history" label="Session history" plain onPress={() => offerHistory($)}>
                 <Text>{' '.repeat(BUTTON_SPACES)}</Text>

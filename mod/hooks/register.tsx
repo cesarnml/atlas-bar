@@ -2,8 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionContextBreakdown, SessionRateLimit } from 'claude-code'
 
 import type { Segment } from '../types'
-import { atlas } from './atlas'
-import { notePeak, pie, summary } from './history'
+import { atlas, POSES } from './atlas'
+import { countsIn, notePeak, pie, summary } from './history'
 import type { Peaks } from './history'
 import { record } from './limits'
 import type { Ledger, Limit } from './limits'
@@ -33,6 +33,7 @@ const DEFAULT_RESERVE = 5
 const BUTTON_PX = 22
 const BUTTON_SPACES = 3 // about 4.4 px each, plus the app's padding: as wide as the picture
 const ATLAS_PX = 22
+const PIE_PX = 96 // in the transcript
 const square = (paths: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="0.5" y="0.5" width="21" height="21" rx="5.5" fill="#808080" fill-opacity="0.2" stroke="#808080" stroke-opacity="0.6"/><path stroke="#8c8c8c" stroke-width="1.5" d="${paths}"/></svg>`
 const COLLAPSE = square('M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5')
@@ -175,6 +176,15 @@ async function fold($: EngineInterface) {
   }
 }
 
+/** Prints the pie and its numbers in the transcript. */
+async function showHistory($: EngineInterface) {
+  try {
+    await $.command.run({ command: COMMAND, args: 'history' })
+  } catch {
+    $.ui.toast("The session history didn't open. Try again.")
+  }
+}
+
 /** The clock moves the day, the resets and what other sessions reported. Nothing runs where nothing is drawn. */
 async function begin($: EngineInterface) {
   isOnDesktop = true
@@ -196,7 +206,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     // Immediate: it answers while Claude works, and never waits for the turn to end.
-    await $.command.register({ name: COMMAND, description: 'Show or hide Atlas Bar', immediate: true }).catch(() => {})
+    await $.command.register({ name: COMMAND, description: 'Show or hide Atlas Bar, or print the session history', argumentHint: '[history]', immediate: true }).catch(() => {})
     const started = await next(e)
     if ((await $.session.surfaces()).includes('desktop')) void begin($).catch(() => {})
     return started
@@ -245,7 +255,32 @@ export const register: Register = (on, options) => {
   }
 
   // For the person alone: Claude has no use for it.
-  on('command.run', { command: COMMAND }, async $ => ({ text: await toggle($), isTextDisplayOnly: true as const }))
+  on('command.run', { command: COMMAND }, async ($, e) => {
+    const text = e.args.trim() === 'history' ? summary((await read($, view))?.history ?? []) : await toggle($)
+    return { text, isTextDisplayOnly: true as const }
+  })
+
+  on('ui.render', { component: 'CommandOutput' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || e.props.command !== COMMAND) return next(e)
+    const counts = countsIn(e.props.text)
+    if (!counts) return next(e)
+    const { Box, Text, Svg } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="row" alignItems="center" gap={3}>
+        <Box flexShrink={0}>
+          <Svg source={pie(counts)} alt="" width={PIE_PX} height={PIE_PX} />
+        </Box>
+        <Box flexDirection="column" gap={0.5}>
+          {e.props.text.split('\n').map((line, i) => (
+            <Box flexDirection="row" alignItems="center" gap={1}>
+              <Box width={1} height={0.7} backgroundColor={POSES[i]!.fill} />
+              <Text>{line}</Text>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+    )
+  })
 
   // `/clear` ends the conversation and starts the next one without a `session.start`.
   on('session.end', { reason: 'clear' }, async ($, e, next) => {
@@ -299,7 +334,7 @@ export const register: Register = (on, options) => {
           <Box key="history-area" flexShrink={0} alignSelf="center" alignItems="center" justifyContent="center">
             <Svg source={pie(history)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
             <Box position="absolute">
-              <Button key="history" label="Session history" plain onPress={() => $.ui.toast(summary(history))}>
+              <Button key="history" label="Session history" plain onPress={() => showHistory($)}>
                 <Text>{' '.repeat(BUTTON_SPACES)}</Text>
               </Button>
             </Box>

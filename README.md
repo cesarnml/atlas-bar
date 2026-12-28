@@ -7,7 +7,7 @@ A usage bar for Claude: one slim row above the prompt in the Claude desktop app'
 ![Atlas Bar above the prompt: context at 59%, the 5-hour limit at 15% and the weekly limit at 55%](assets/screenshot.webp)
 
 - **Atlas** carries your context. His globe fills up with it, and he sinks under the weight: he stands until 30%, then bends over, kneels at 60% and lies flat from 85%. The globe is green while he stands, blue when he bends, yellow when he kneels and orange when he's flat. When the session compacts, he gets back up.
-- **The pie** beside him counts your sessions of the last 7 days by the fullest their context got, in the same four colours: under 30%, 30 to 59%, 60 to 84%, and 85% or more. Click it for the numbers. It counts from when you install this version.
+- **The pie** beside him counts your sessions of the last 7 days by the fullest their context got, in the same four colours: under 30%, 30 to 59%, 60 to 84%, and 85% or more. Click it, or type `/atlasbar history`, to print the pie and its numbers in the conversation. Clicked while Claude is working, it prints when Claude finishes. It counts from when you install this version.
 - **Context** is split into the colours of Claude's own context panel, measured against the size at which your session compacts. Change that size and the bar follows.
 - **5-hour limit** and **Weekly limit** show the newest figures any of your sessions on this computer has seen.
 - **The mark on the 5-hour bar** is how much of the 5 hours has passed. A bar past it means you are using the limit faster than it lasts.

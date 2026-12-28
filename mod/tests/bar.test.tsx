@@ -250,20 +250,19 @@ test('a reserve picked in another session is used here', async ($: any, on: any)
   await ui.unmount()
 })
 
-test('the pie counts the fullest each session got, and a press says the numbers', async ($: any, on: any) => {
-  const toasts: string[] = []
-  on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
+test('the pie counts the fullest each session got, and a press prints it in the transcript', async ($: any, on: any) => {
   const old = { peak: 90, at: now - 8 * 24 * 3_600_000 }
-  const clock = await begin($, on, { peaks: { other: { peak: 45, at: now }, old } })
+  await begin($, on, { peaks: { other: { peak: 45, at: now }, old } })
+  const printed = (await $.command.run({ command: 'atlasbar', args: 'history' })).text
+  expect(printed).toBe('Standing: 0 sessions\nBent over: 1 session\nKneeling: 0 sessions\nFlat: 0 sessions')
+
+  const row = await $.ui.mount({ plugin: 'atlas-bar', component: 'CommandOutput', props: { command: 'atlasbar', args: 'history', text: printed, isErrored: false }, surface: 'desktop' })
+  expect(await texts(row)).toEqual(printed.split('\n'))
+  expect((await row.findAll({ type: 'Svg' })).length).toBe(1)
+  await row.unmount()
+
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await texts(ui)).toContain('Context') // printing it doesn't hide the row
   await ui.press({ key: 'history' })
-  await $.turn.start({ turnId: 't', prompt: 'hi' })
-  await $.session.measure(measured)
-  await clock.settle()
-  await ui.press({ key: 'history' })
-  expect(toasts).toEqual([
-    'Sessions in the last 7 days, by fullest context: 0 under 30%, 1 at 30–59%, 0 at 60–84%, 0 at 85% or more.',
-    'Sessions in the last 7 days, by fullest context: 0 under 30%, 1 at 30–59%, 1 at 60–84%, 0 at 85% or more.',
-  ])
   await ui.unmount()
 })

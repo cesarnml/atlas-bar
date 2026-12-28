@@ -22,14 +22,16 @@ export const countsOf = (peaks: Peaks, now: number) => {
   return counts
 }
 
+/** The history as the transcript keeps it, one line per stage. */
 export const summary = (counts: number[]) => {
   if (counts.every(n => n === 0)) return 'No sessions counted in the last 7 days.'
-  const ranges = POSES.map((p, i) => {
-    const next = POSES[i + 1]
-    if (!next) return `at ${p.from}% or more`
-    return p.from === 0 ? `under ${next.from}%` : `at ${p.from}–${next.from - 1}%`
-  })
-  return `Sessions in the last 7 days, by fullest context: ${counts.map((n, i) => `${n} ${ranges[i]}`).join(', ')}.`
+  return POSES.map((p, i) => `${p.name}: ${counts[i]} ${counts[i] === 1 ? 'session' : 'sessions'}`).join('\n')
+}
+
+/** The counts back out of a `summary`, so an old row keeps the numbers it was printed with. */
+export const countsIn = (text: string) => {
+  const found = POSES.map(p => new RegExp(`^${p.name}: (\\d+)`, 'm').exec(text)?.[1])
+  return found.every(n => n !== undefined) ? found.map(Number) : undefined
 }
 
 const R = 11

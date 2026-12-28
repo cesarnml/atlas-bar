@@ -2,10 +2,11 @@
 const GREY = '#A0A0A0' // reads on light and dark
 const RADIUS = 6.2
 
-type Pose = { from: number; fill: string; globe: [number, number]; head: [number, number]; limbs: [string, number][] }
+type Pose = { name: string; from: number; fill: string; globe: [number, number]; head: [number, number]; limbs: [string, number][] }
 
 export const POSES: Pose[] = [
   {
+    name: 'Standing',
     from: 0, // standing, the globe like a backpack
     fill: '#4C9A63',
     globe: [7.4, 6.8],
@@ -18,6 +19,7 @@ export const POSES: Pose[] = [
     ],
   },
   {
+    name: 'Bent over',
     from: 30, // bent over
     fill: '#4A73C4',
     globe: [6.9, 6.8],
@@ -30,6 +32,7 @@ export const POSES: Pose[] = [
     ],
   },
   {
+    name: 'Kneeling',
     from: 60, // on one knee
     fill: '#D9B23A',
     globe: [10.8, 6.6],
@@ -42,6 +45,7 @@ export const POSES: Pose[] = [
     ],
   },
   {
+    name: 'Flat',
     from: 85, // flat on the ground under it
     fill: '#D9642F',
     globe: [10.4, 12.6],

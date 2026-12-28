@@ -259,10 +259,16 @@ test('the pie counts the fullest each session got, and a press types the command
   on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
   await begin($, on, { peaks: { other: { peak: 45, at: now }, old } })
   const printed = (await $.command.run({ command: 'atlasbar', args: 'history' })).text
-  expect(printed).toBe('Standing: 0 sessions\nBent over: 1 session\nKneeling: 0 sessions\nFlat: 0 sessions')
+  const lines = [
+    'Standing (under 30% context): 0 sessions, 0%',
+    'Bent over (30–59% context): 1 session, 100%',
+    'Kneeling (60–84% context): 0 sessions, 0%',
+    'Flat (85% or more context): 0 sessions, 0%',
+  ]
+  expect(printed).toBe(`\n${lines.join('\n')}`)
 
-  const row = await $.ui.mount({ plugin: 'atlas-bar', component: 'CommandOutput', props: { command: 'atlasbar', args: 'history', text: printed, isErrored: false }, surface: 'desktop' })
-  expect(await texts(row)).toEqual(printed.split('\n'))
+  const row = await $.ui.mount({ plugin: 'atlas-bar', component: 'CommandOutput', props: { command: 'atlasbar', args: 'history', text: `atlas-bar: ${printed}`, isErrored: false }, surface: 'desktop' })
+  expect(await texts(row)).toEqual(['Atlas Bar', ...lines])
   expect((await row.findAll({ type: 'Svg' })).length).toBe(1)
   await row.unmount()
 

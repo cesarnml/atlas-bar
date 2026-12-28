@@ -3,7 +3,7 @@ import type { EngineInterface, Register, SessionContextBreakdown, SessionRateLim
 
 import type { Segment } from '../types'
 import { atlas, POSES } from './atlas'
-import { countsIn, notePeak, pie, summary } from './history'
+import { countsIn, linesOf, notePeak, pie, summary } from './history'
 import type { Peaks } from './history'
 import { record } from './limits'
 import type { Ledger, Limit } from './limits'
@@ -269,27 +269,23 @@ export const register: Register = (on, options) => {
     if (!counts) return next(e)
     const { Box, Text, Svg } = $.ui.resolve(e)
     return (
-      <Box flexDirection="row" alignItems="center" gap={3}>
-        <Box flexShrink={0}>
-          <Svg source={pie(counts)} alt="" width={PIE_PX} height={PIE_PX} />
-        </Box>
-        <Box flexDirection="column" gap={0.5}>
-          {e.props.text.split('\n').map((line, i) => (
-            <Box flexDirection="row" alignItems="center" gap={1}>
-              <Box width={1} height={0.7} backgroundColor={POSES[i]!.fill} />
-              <Text>{line}</Text>
-            </Box>
-          ))}
+      <Box flexDirection="column" gap={1}>
+        <Text bold>Atlas Bar</Text>
+        <Box flexDirection="row" alignItems="center" gap={3}>
+          <Box flexShrink={0}>
+            <Svg source={pie(counts)} alt="" width={PIE_PX} height={PIE_PX} />
+          </Box>
+          <Box flexDirection="column" gap={0.5}>
+            {linesOf(counts).map((line, i) => (
+              <Box flexDirection="row" alignItems="center" gap={1}>
+                <Box width={1} height={0.7} backgroundColor={POSES[i]!.fill} />
+                <Text>{line}</Text>
+              </Box>
+            ))}
+          </Box>
         </Box>
       </Box>
     )
-  })
-
-  // `/clear` ends the conversation and starts the next one without a `session.start`.
-  on('session.end', { reason: 'clear' }, async ($, e, next) => {
-    isCounted = false
-    if (isOnDesktop) $.clock.after(SETTLE_MS, () => void measure($, true).catch(() => {}))
-    return next(e)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

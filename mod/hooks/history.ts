@@ -22,15 +22,26 @@ export const countsOf = (peaks: Peaks, now: number) => {
   return counts
 }
 
-/** The history as the transcript keeps it, one line per stage. */
-export const summary = (counts: number[]) => {
-  if (counts.every(n => n === 0)) return 'No sessions counted in the last 7 days.'
-  return POSES.map((p, i) => `${p.name}: ${counts[i]} ${counts[i] === 1 ? 'session' : 'sessions'}`).join('\n')
+const rangeOf = (i: number) => {
+  const { from } = POSES[i]!
+  const next = POSES[i + 1]
+  if (!next) return `${from}% or more`
+  return from === 0 ? `under ${next.from}%` : `${from}–${next.from - 1}%`
 }
+
+/** One line per stage: its context range, its sessions, and their share of all of them. */
+export const linesOf = (counts: number[]) => {
+  const total = counts.reduce((a, b) => a + b, 0)
+  return counts.map((n, i) => `${POSES[i]!.name} (${rangeOf(i)} context): ${n} ${n === 1 ? 'session' : 'sessions'}, ${total ? Math.round((n / total) * 100) : 0}%`)
+}
+
+/** The history as the transcript keeps it. It starts on a new line: the app puts "atlas-bar:" in front. */
+export const summary = (counts: number[]) =>
+  counts.every(n => n === 0) ? 'No sessions counted in the last 7 days.' : `\n${linesOf(counts).join('\n')}`
 
 /** The counts back out of a `summary`, so an old row keeps the numbers it was printed with. */
 export const countsIn = (text: string) => {
-  const found = POSES.map(p => new RegExp(`^${p.name}: (\\d+)`, 'm').exec(text)?.[1])
+  const found = POSES.map(p => new RegExp(`${p.name} \\([^)\n]*\\): (\\d+)`).exec(text)?.[1])
   return found.every(n => n !== undefined) ? found.map(Number) : undefined
 }
 

@@ -176,13 +176,16 @@ async function fold($: EngineInterface) {
   }
 }
 
-/** Prints the pie and its numbers in the transcript. */
-async function showHistory($: EngineInterface) {
-  try {
-    await $.command.run({ command: COMMAND, args: 'history' })
-  } catch {
-    $.ui.toast("The session history didn't open. Try again.")
-  }
+/**
+ * Types the history command for the person to send. A mod isn't asked to answer a command it runs
+ * itself, so only one they send can print in the transcript.
+ */
+async function offerHistory($: EngineInterface) {
+  const command = `/${COMMAND} history`
+  const draft = (await $.prompt.read()).text
+  if (draft === command) return
+  const isFilled = draft.trim() === '' && (await $.prompt.fill({ text: command })).isFilled
+  $.ui.toast(isFilled ? 'Press Enter to see your session history.' : `To see your session history, send ${command} on its own.`)
 }
 
 /** The clock moves the day, the resets and what other sessions reported. Nothing runs where nothing is drawn. */
@@ -334,7 +337,7 @@ export const register: Register = (on, options) => {
           <Box key="history-area" flexShrink={0} alignSelf="center" alignItems="center" justifyContent="center">
             <Svg source={pie(history)} alt="" width={ATLAS_PX} height={ATLAS_PX} />
             <Box position="absolute">
-              <Button key="history" label="Session history" plain onPress={() => showHistory($)}>
+              <Button key="history" label="Session history" plain onPress={() => offerHistory($)}>
                 <Text>{' '.repeat(BUTTON_SPACES)}</Text>
               </Button>
             </Box>

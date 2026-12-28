@@ -250,8 +250,13 @@ test('a reserve picked in another session is used here', async ($: any, on: any)
   await ui.unmount()
 })
 
-test('the pie counts the fullest each session got, and a press prints it in the transcript', async ($: any, on: any) => {
+test('the pie counts the fullest each session got, and a press types the command that prints it', async ($: any, on: any) => {
   const old = { peak: 90, at: now - 8 * 24 * 3_600_000 }
+  let draft = ''
+  const toasts: string[] = []
+  on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }))
+  on('prompt.fill', (_: unknown, e: any) => { draft = e.text; return { isFilled: true, text: draft, cursor: draft.length } })
+  on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
   await begin($, on, { peaks: { other: { peak: 45, at: now }, old } })
   const printed = (await $.command.run({ command: 'atlasbar', args: 'history' })).text
   expect(printed).toBe('Standing: 0 sessions\nBent over: 1 session\nKneeling: 0 sessions\nFlat: 0 sessions')
@@ -264,5 +269,10 @@ test('the pie counts the fullest each session got, and a press prints it in the 
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
   expect(await texts(ui)).toContain('Context') // printing it doesn't hide the row
   await ui.press({ key: 'history' })
+  expect(draft).toBe('/atlasbar history')
+  draft = 'half a thought'
+  await ui.press({ key: 'history' })
+  expect(draft).toBe('half a thought')
+  expect(toasts).toEqual(['Press Enter to see your session history.', 'To see your session history, send /atlasbar history on its own.'])
   await ui.unmount()
 })

@@ -220,3 +220,31 @@ test('Atlas can be turned off', { options: { atlas: false } }, async ($: any, on
   expect((await ui.findAll({ type: 'Svg' })).length).toBe(0)
   await ui.unmount()
 })
+
+test('the reserve starts at 5%, and a pick is kept and moves the mark', async ($: any, on: any) => {
+  const clock = await begin($, on)
+  await $.turn.start({ turnId: 't', prompt: 'hi' })
+  await $.session.measure(measured)
+  await clock.settle()
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  const picked = async () => (await ui.find({ key: 'reserve' })).props.value
+  // The box before the line is what pushes it along the bar.
+  const mark = async () => {
+    const boxes = await ui.findAll({ type: 'Box' })
+    return boxes[boxes.findIndex((b: any) => b.props.width === 0.25) - 1].props.width
+  }
+  expect(await picked()).toBe('5')
+  expect(await mark()).toBe('24%')
+  await ui.select({ key: 'reserve', value: '10' })
+  await clock.settle()
+  expect(await picked()).toBe('10')
+  expect(await mark()).toBe('23%')
+  await ui.unmount()
+})
+
+test('a reserve picked in another session is used here', async ($: any, on: any) => {
+  await begin($, on, { reserve: 0 })
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect((await ui.find({ key: 'reserve' })).props.value).toBe('0')
+  await ui.unmount()
+})

@@ -1,6 +1,6 @@
 {
   "name": "atlas-bar",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A usage bar for the Claude desktop app: context, the 5-hour limit and the weekly limit in one slim row above the prompt, with Atlas carrying the weight.",
   "author": { "name": "CesarNML", "url": "https://github.com/cesarnml" },
   "homepage": "https://github.com/cesarnml/atlas-bar",
@@ -8,12 +8,6 @@
   "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {
-    "dailyShare": {
-      "type": "number",
-      "title": "Daily share",
-      "description": "How many points of the weekly limit one working day may use. A mark on the weekly bar shows where that ends, Monday to Friday. 0 turns the mark off.",
-      "default": 18
-    },
     "atlas": {
       "type": "boolean",
       "title": "Atlas",

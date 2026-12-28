@@ -6,6 +6,8 @@ export type View = {
   context: { percent: number; tokens: string; segments: Segment[] } | null
   fiveHour: { percent: number; reset: string } | null
   weekly: { percent: number; reset: string; mark: number | null } | null
+  /** Points of the weekly limit kept out of the daily shares: 0, 5 or 10. */
+  reserve: number
 }
 
 declare module 'claude-code' {

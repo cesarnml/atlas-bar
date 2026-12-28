@@ -20,6 +20,9 @@ const SETTLE_MS = 1_000 // for the emptied context to be in place after a compac
 // The New session screen shows neither at any width: its prompt panel is narrower than a session's.
 const RESETS_FIT = 68
 const TOKENS_FIT = 56
+const RESERVE = 'reserve' // in the store every session shares
+const RESERVES = [0, 5, 10]
+const DEFAULT_RESERVE = 5
 
 // The button is drawn whole, frame included: the app pads a Box that has a border, which made it twice the row's height.
 // No lit picture on hover: the app shows one as a card floating above the row.
@@ -63,7 +66,6 @@ async function keep($: EngineInterface, limits: readonly SessionRateLimit[]) {
   }
 }
 
-let share = 18
 let breakdown: SessionContextBreakdown | undefined
 let measuredAt = -Infinity
 let hasHadTurn = false
@@ -77,10 +79,17 @@ let tick: { cancel: () => void } | undefined
 /** Draws again only when something the row shows has changed. */
 async function redraw($: EngineInterface) {
   const ledger = ((await $.store.get(LEDGER)) ?? {}) as Ledger
-  const next = viewOf(breakdown, ledger, share, await $.clock.now())
+  const stored = await $.store.get(RESERVE)
+  const reserve = typeof stored === 'number' && RESERVES.includes(stored) ? stored : DEFAULT_RESERVE
+  const next = viewOf(breakdown, ledger, reserve, await $.clock.now())
   if (JSON.stringify(next) !== JSON.stringify(await read($, view))) await update($, view, () => next)
   if (hasFold) await refold($)
   await rehide($)
+}
+
+async function setReserve($: EngineInterface, value: number) {
+  await $.store.set(RESERVE, value)
+  await redraw($)
 }
 
 /** Hides or shows the row if `/atlasbar` was run, here or in another session. */
@@ -169,8 +178,6 @@ async function begin($: EngineInterface) {
 }
 
 export const register: Register = (on, options) => {
-  const asked = Number(options.dailyShare ?? 18)
-  share = Number.isFinite(asked) ? asked : 18
   hasAtlas = options.atlas !== false
   hasFold = options.sidebarButton === true
 
@@ -235,7 +242,7 @@ export const register: Register = (on, options) => {
     const shown = await read($, view)
     if (!shown || (await read($, isHidden))) return next(e)
 
-    const { Box, Text, Button, Svg } = $.ui.resolve(e)
+    const { Box, Text, Button, Select, Svg } = $.ui.resolve(e)
     const columns = e.props.bodyColumns
     const folded = hasFold && (await read($, isFolded))
     const { context, fiveHour, weekly } = shown
@@ -276,6 +283,17 @@ export const register: Register = (on, options) => {
         {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent))}
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
+        {columns >= TOKENS_FIT ? (
+          <Box flexShrink={0} alignSelf="center">
+            <Select
+              key="reserve"
+              label="Reserve"
+              value={`${shown.reserve}`}
+              options={RESERVES.map(r => ({ value: `${r}`, label: `${r}%` }))}
+              onSelect={value => void setReserve($, Number(value))}
+            />
+          </Box>
+        ) : null}
         {hasFold ? (
           // The button lies over its picture and out of the flow, so it can't make the row taller.
           // It holds spaces, not a clear picture: the New session screen drew its label over the row instead of one.

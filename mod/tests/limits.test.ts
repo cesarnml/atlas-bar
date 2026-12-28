@@ -8,42 +8,53 @@ const HOUR = 3_600_000
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime() // Dec 24, 2026 is a Thursday
 const week = (percent: number, resetsAt = at(31, 0)) => ({ weekly: { percent, resetsAt } })
 
+const near = (n: number | null) => (n === null ? null : Math.round(n * 1000) / 1000)
+
 describe('the day', () => {
   test('starts at 4 AM', async () => {
     expect(dayKey(at(25, 3))).toBe(dayKey(at(24, 23)))
     expect(dayKey(at(25, 4))).not.toBe(dayKey(at(24, 23)))
   })
 
-  test('the mark sits a share past the first reading and stays there', async () => {
+  // Thu Dec 24 4 AM to a reset at midnight going into Thu Dec 31 is 6.83 days.
+  const to31 = 6 + 20 / 24
+
+  test('the mark is an even share past the first reading and stays there', async () => {
     let held = record({}, week(31), at(24, 9))
-    expect(markAt(held, 18, at(24, 9))).toBe(49)
+    const mark = 31 + (95 - 31) / to31
+    expect(near(markAt(held, 5, at(24, 9)))).toBe(near(mark))
     held = record(held, week(44), at(24, 15))
-    expect(markAt(held, 18, at(24, 15))).toBe(49)
+    expect(near(markAt(held, 5, at(24, 15)))).toBe(near(mark))
     held = record(held, week(47), at(25, 9))
-    expect(markAt(held, 18, at(25, 9))).toBe(65)
+    expect(near(markAt(held, 5, at(25, 9)))).toBe(near(47 + (95 - 47) / (to31 - 1)))
+  })
+
+  test('weekends get a share, and the last day takes all that is left above the reserve', async () => {
+    expect(near(markAt(record({}, week(25), at(26, 9)), 5, at(26, 9)))).toBe(near(25 + 70 / (to31 - 2)))
+    expect(markAt(record({}, week(60), at(30, 9)), 5, at(30, 9))).toBe(95)
+    expect(markAt(record({}, week(60), at(30, 9)), 0, at(30, 9))).toBe(100)
+    expect(markAt(record({}, week(60), at(30, 9)), 10, at(30, 9))).toBe(90)
+  })
+
+  test('nothing is left for today once the reserve is reached', async () => {
+    expect(markAt(record({}, week(97), at(24, 9)), 5, at(24, 9))).toBe(97)
   })
 
   test('a weekly reset leaves what is left of the share', async () => {
-    let held = record({}, week(80), at(24, 9))
-    held = record(held, week(90), at(24, 12))
+    let held = record({}, week(80, at(24, 13)), at(24, 9))
+    held = record(held, week(82, at(24, 13)), at(24, 12))
+    // 7.375 days from 4 AM to the new reset; 2 points were used before the old one.
     held = record(held, week(1, at(31, 13)), at(24, 14))
-    expect(markAt(held, 18, at(24, 14))).toBe(8)
+    expect(near(markAt(held, 5, at(24, 14)))).toBe(near(95 / (7 + 9 / 24) - 2))
   })
 
   test('a reset nobody reported yet counts too', async () => {
     let held = record({}, week(80, at(24, 13)), at(24, 9))
-    held = record(held, week(90, at(24, 13)), at(24, 12))
+    held = record(held, week(82, at(24, 13)), at(24, 12))
     const now = current(held, at(24, 14))
     expect(now.weekly?.percent).toBe(0)
-    expect(markAt(now, 18, at(24, 14))).toBe(8)
-    // The first real reading after it changes nothing about the day.
-    expect(markAt(record(now, week(2, at(31, 13)), at(24, 15)), 18, at(24, 15))).toBe(8)
-  })
-
-  test('the mark stops at the end of the bar, and rests at the weekend', async () => {
-    expect(markAt(record({}, week(92), at(24, 9)), 18, at(24, 9))).toBe(100)
-    expect(markAt(record({}, week(20), at(26, 9)), 18, at(26, 9))).toBe(null)
-    expect(markAt(record({}, week(20), at(24, 9)), 0, at(24, 9))).toBe(null)
+    // Its new reset time is unknown, so it counts as a full week.
+    expect(near(markAt(now, 5, at(24, 14)))).toBe(near(95 / 7 - 2))
   })
 })
 
@@ -51,10 +62,11 @@ test('a point of jitter between sessions is no reset, and an ended window is ign
   let held: Ledger = record({}, week(30), at(24, 9))
   held = record(held, week(36), at(24, 10))
   held = record(held, week(35), at(24, 10))
-  expect(markAt(held, 18, at(24, 10))).toBe(48)
+  const mark = 30 + 65 / (6 + 20 / 24)
+  expect(near(markAt(held, 5, at(24, 10)))).toBe(near(mark))
   expect(record(held, week(99, at(24, 0)), at(24, 11))).toEqual(held)
-  // The reset time drifting later without a drop is the same week.
-  expect(markAt(record(held, week(37, at(31, 0) + 5 * HOUR), at(24, 12)), 18, at(24, 12))).toBe(48)
+  // The reset time drifting later without a drop is the same week: the day still began at 30.
+  expect(record(held, week(37, at(31, 0) + 5 * HOUR), at(24, 12)).day?.start).toBe(30)
 })
 
 test('labels', async () => {

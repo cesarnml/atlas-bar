@@ -71,14 +71,15 @@ const contextOf = (b: SessionContextBreakdown): View['context'] => {
   }
 }
 
-export const viewOf = (b: SessionContextBreakdown | undefined, held: Ledger, share: number, now: number): View => {
+export const viewOf = (b: SessionContextBreakdown | undefined, held: Ledger, reserve: number, now: number): View => {
   const ledger = current(held, now)
   const { fiveHour, weekly } = ledger
   return {
     context: b ? contextOf(b) : null,
     fiveHour: fiveHour ? { percent: Math.round(fiveHour.percent), reset: resetLabel(fiveHour, now, true) } : null,
     weekly: weekly
-      ? { percent: Math.round(weekly.percent), reset: resetLabel(weekly, now), mark: markAt(ledger, share, now) }
+      ? { percent: Math.round(weekly.percent), reset: resetLabel(weekly, now), mark: markAt(ledger, reserve, now) }
       : null,
+    reserve,
   }
 }

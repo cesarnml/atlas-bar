@@ -7,6 +7,7 @@ export type Day = { key: string; start: number; carried: number }
 export type Ledger = { fiveHour?: Limit; weekly?: Limit; day?: Day }
 
 const HOUR = 3_600_000
+const DAY = 24 * HOUR
 // A day runs from 4 AM, so work past midnight still counts as the evening before.
 const DAY_STARTS_AT = 4 * HOUR
 // Sessions reporting at the same time can differ by a point; a bigger drop is a real reset.
@@ -17,11 +18,6 @@ export const dayKey = (now: number) => {
   const d = dayOf(now)
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 }
-export const isWorkday = (now: number) => {
-  const day = dayOf(now).getDay()
-  return day >= 1 && day <= 5
-}
-
 const isOlder = (next: Limit, held: Limit | undefined) =>
   !!held && held.resetsAt !== null && next.resetsAt !== null && next.resetsAt < held.resetsAt - HOUR
 
@@ -58,9 +54,21 @@ export const current = (ledger: Ledger, now: number): Ledger => {
   return next
 }
 
-/** Where today's share ends on the weekly bar, 0 to 100, or null for no mark. */
-export const markAt = (ledger: Ledger, share: number, now: number): number | null => {
-  if (!(share > 0) || !ledger.weekly || !isWorkday(now)) return null
+/** Days from the start of today to the weekly reset; the reset day counts as the part of it before the reset. */
+const daysLeft = (resetsAt: number | null, now: number) => {
+  if (resetsAt === null) return 7
+  const start = dayOf(now)
+  start.setHours(0, 0, 0, 0)
+  return Math.max(1, (resetsAt - (start.getTime() + DAY_STARTS_AT)) / DAY)
+}
+
+/**
+ * Where today's share ends on the weekly bar, 0 to 100, or null without a weekly figure.
+ * The share is what the day began with, less the reserve, spread evenly over the days left.
+ */
+export const markAt = (ledger: Ledger, reserve: number, now: number): number | null => {
+  if (!ledger.weekly) return null
   const day = ledger.day?.key === dayKey(now) ? ledger.day : { start: ledger.weekly.percent, carried: 0 }
+  const share = Math.max(0, 100 - reserve - day.start) / daysLeft(ledger.weekly.resetsAt, now)
   return Math.min(100, day.start + Math.max(0, share - day.carried))
 }

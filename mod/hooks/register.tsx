@@ -310,6 +310,7 @@ export const register: Register = (on, options) => {
         {section('5-hour limit', fiveHour?.percent, hasResets ? (fiveHour?.reset ?? '') : '', solid(fiveHour?.percent), fiveHour?.mark ?? null)}
         {divider()}
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
+        {columns >= TOKENS_FIT ? divider() : null}
         {columns >= TOKENS_FIT ? (
           <Box flexShrink={0} alignSelf="center">
             <Select

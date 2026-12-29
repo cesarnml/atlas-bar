@@ -31,8 +31,8 @@ nav a { display: flex; align-items: center; min-height: 44px; }
 .brand svg { width: 32px; height: 32px; }
 
 /* --fs is the headline's size and --wd its width. site.js works both out so it always fills the line. */
-.stage { --a: clamp(210px, 33vh, 330px); --fs: calc((min(100vw, 1160px) - 48px) * .1244); --wd: 70.02%; position: relative; height: calc(var(--a) + (min(100vw, 1160px) - 48px) * .222); display: flex; flex-direction: column; justify-content: flex-end; transition: --fs .4s cubic-bezier(.5, 0, .7, 1.4); }
-.atlas { width: var(--a); height: var(--a); margin: 0 3% calc(var(--fs) * -.11) auto; flex: none; position: relative; z-index: 1; pointer-events: none; }
+.stage { --a: clamp(210px, 33vh, 330px); --fs: calc((min(100vw, 1160px) - 48px) * .1153); --wd: 70.02%; position: relative; height: calc(var(--a) + (min(100vw, 1160px) - 48px) * .222); display: flex; flex-direction: column; justify-content: flex-end; transition: --fs .4s cubic-bezier(.5, 0, .7, 1.4); }
+.atlas { width: var(--a); height: var(--a); margin: 0 3% calc(var(--fs) * .055) auto; flex: none; position: relative; z-index: 1; pointer-events: none; }
 .atlas svg { width: 100%; height: 100%; }
 h1 { font-weight: 850; font-size: var(--fs); font-stretch: var(--wd); line-height: .86; letter-spacing: -.01em; white-space: nowrap; transition: font-stretch .4s cubic-bezier(.5, 0, .7, 1.4); }
 h1 span { display: block; width: max-content; }
@@ -58,7 +58,7 @@ h1 span { display: block; width: max-content; }
 .row.hero button { min-height: 44px; } .row.hero .l { margin-top: .2em; }
 @media (hover: hover) { .row button:hover { filter: brightness(1.25); } }
 .row :focus-visible { outline-color: #fff; }
-.say { min-height: 3em; padding-top: 14px; font-weight: 600; font-size: 19px; }
+.say { min-height: calc(18px + 2.5em); padding-top: 18px; font-weight: 700; font-size: 26px; line-height: 1.25; text-wrap: balance; }
 .pitch { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px 56px; align-items: center; margin-top: 8px; }
 .pitch p { font-size: 20px; } .pitch .get { display: flex; align-items: center; gap: 14px 22px; font-size: 16px; } .get .btn { flex: none; font-size: 18px; }
 
@@ -144,11 +144,11 @@ footer { color: #c9c8d6; font-size: 16px; padding: 40px 0 48px; } footer p + p {
 @media (max-width: 700px) {
   nav { font-size: 16px; } nav div { gap: 16px; } nav a[href="#pictures"] { display: none; }
   .stage { --a: 210px; height: auto; padding-top: 0; display: grid; grid-template-rows: calc(var(--a) + (100vw - 48px) * .222) auto; }
-  .stage::before { content: none; } .atlas { grid-area: 1 / 1; align-self: end; margin: 0 0 calc(var(--fs) * 1.65) auto; } h1 { grid-area: 1 / 1; align-self: end; }
+  .stage::before { content: none; } .atlas { grid-area: 1 / 1; align-self: end; margin: 0 0 calc(var(--fs) * 1.815) auto; } h1 { grid-area: 1 / 1; align-self: end; }
   .loads { position: static; width: 100%; grid-area: 2 / 1; padding-top: 18px; gap: 8px; display: grid; grid-template-columns: 1fr 1fr; } .hint, .loads .compact { grid-column: 1 / -1; } .loads button, .falling { padding: 0 6px; font-size: 16px; font-stretch: 77%; }
   .row.hero { flex-wrap: wrap; gap: .5em 1em; } .row.hero .ctx { flex-basis: calc(100% - 8em); } .row.hero .five, .row.hero .weekly { flex-basis: 40%; } .row.hero .r-pig { margin-left: 0; }
   .row.hero .r-hand { margin-left: auto; } .row.hero .r-hand, .row.hero .fold-btn { min-width: 44px; }
-  .say { font-size: 18px; min-height: 4.6em; } .pitch p { font-size: 19px; } .pitch .get { flex-wrap: wrap; font-size: 16px; }
+  .say { font-size: 22px; min-height: calc(18px + 5em); } .pitch p { font-size: 19px; } .pitch .get { flex-wrap: wrap; font-size: 16px; }
   .poses { grid-template-columns: 1fr 1fr; gap: 28px 0; } .poses svg { width: 74%; } .legend { grid-template-columns: 1fr; gap: 36px; }
   .handoffs .app { grid-template-columns: minmax(0, 1fr); } .handoffs .side { padding: 10px; } .handoffs .side .new { margin: 0; } .handoffs .side > :not(.new) { display: none; }
   .handoffs .talk { height: 540px; padding: 14px; } .handoffs .row .five { display: none; }

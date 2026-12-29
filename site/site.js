@@ -1,10 +1,10 @@
 // The demos on this page. The pictures are copies of the ones in mod/hooks (atlas.ts, icons.ts, history.ts): change both.
 // Without this script the page shows Atlas standing and a handoff written, and nothing is missing.
 const POSES = [
-  { from: 0, fill: '#4C9A63', page: '#7cc492', globe: [7.4, 6.8], head: [17.2, 4.7], limbs: [['M15.8 8.4 14.6 14.4', 3.6], ['M16 8.6 17.6 12.4 12.4 13.6', 1.8], ['M14.6 15 16 19 15.4 22.8H17.4', 2.1], ['M14.2 15 12.4 19 11 22.8H13', 2.1]], says: 'Atlas is standing. This session has plenty of room.' },
-  { from: 30, fill: '#4A73C4', page: '#92b4f0', globe: [6.9, 6.8], head: [17.8, 9.6], limbs: [['M14.4 11 10 15.4', 3.6], ['M14.6 10.8 16.6 7 13.6 5.2', 1.8], ['M10 15.8 14.8 17.6 13.6 22.8H15.6', 2.1], ['M9.8 15.8 10.8 19.2 7.8 22.8H9.8', 2.1]], says: 'Past 30%, Atlas bends over.' },
-  { from: 60, fill: '#D9B23A', page: '#f3d163', globe: [10.8, 6.6], head: [17.4, 14.2], limbs: [['M14.2 14.4 8.4 18.4', 3.6], ['M14.4 14 17.6 10.4 16.6 8.6', 1.8], ['M8.6 18.8 14.8 18.6 15.2 22.8H17.2', 2.1], ['M8.2 19 9.4 22.8H3.8', 2.1]], says: 'Past 60%, Atlas is down on one knee.' },
-  { from: 85, fill: '#D9642F', page: '#f48c58', globe: [10.4, 12.6], head: [18.6, 19.6], limbs: [['M7 20.6H14.6', 3.4], ['M6.6 21.4 1.4 22.8', 2.1], ['M14.6 21.4 17.4 22.9H22.4', 1.8]], says: 'Past 85%, Atlas is flat on the ground.' },
+  { from: 0, fill: '#4C9A63', page: '#7cc492', globe: [7.4, 6.8], head: [17.2, 4.7], limbs: [['M15.8 8.4 14.6 14.4', 3.6], ['M16 8.6 17.6 12.4 12.4 13.6', 1.8], ['M14.6 15 16 19 15.4 22.8H17.4', 2.1], ['M14.2 15 12.4 19 11 22.8H13', 2.1]], says: 'Atlas is carrying your context. It’s light so far.' },
+  { from: 30, fill: '#4A73C4', page: '#92b4f0', globe: [6.9, 6.8], head: [17.8, 9.6], limbs: [['M14.4 11 10 15.4', 3.6], ['M14.6 10.8 16.6 7 13.6 5.2', 1.8], ['M10 15.8 14.8 17.6 13.6 22.8H15.6', 2.1], ['M9.8 15.8 10.8 19.2 7.8 22.8H9.8', 2.1]], says: 'Your context is getting heavy, and Atlas bends over.' },
+  { from: 60, fill: '#D9B23A', page: '#f3d163', globe: [10.8, 6.6], head: [17.4, 14.2], limbs: [['M14.2 14.4 8.4 18.4', 3.6], ['M14.4 14 17.6 10.4 16.6 8.6', 1.8], ['M8.6 18.8 14.8 18.6 15.2 22.8H17.2', 2.1], ['M8.2 19 9.4 22.8H3.8', 2.1]], says: 'Atlas is on one knee. Claude rereads all that weight with every request.' },
+  { from: 85, fill: '#D9642F', page: '#f48c58', globe: [10.4, 12.6], head: [18.6, 19.6], limbs: [['M7 20.6H14.6', 3.4], ['M6.6 21.4 1.4 22.8', 2.1], ['M14.6 21.4 17.4 22.9H22.4', 1.8]], says: 'Even Atlas has his limits. Claude can write a handoff, so your next task starts light.' },
 ]
 const $ = (selector, within = document) => within.querySelector(selector)
 const $$ = (selector, within = document) => [...within.querySelectorAll(selector)]
@@ -70,7 +70,7 @@ function draw(line) {
   $('.r-hand', row).innerHTML = hand(load.isOn, load.isOn && pose === 3)
   $('.r-hand', row).setAttribute('aria-pressed', load.isOn)
   $('.fold-btn', row).innerHTML = arrows[load.isFolded ? 1 : 0]
-  say.textContent = line ?? POSES[pose].says + (pose === 3 && load.isOn ? ' The hand is on, so Claude writes a handoff for your next session.' : '')
+  say.textContent = line ?? (pose === 3 && load.isOn ? 'Even Atlas has his limits. The hand is on, so Claude writes a handoff and your next task starts light.' : POSES[pose].says)
   press()
 }
 function compact() {

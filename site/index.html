@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas Bar: see how heavy your Claude session is</title>
+<title>Let AtlasBar shoulder your Claude context</title>
 <meta name="description" content="A free plugin for the Claude desktop app. One slim row above the prompt shows your context, your 5-hour limit and your weekly limit, with Atlas carrying the weight.">
 <link rel="canonical" href="https://atlasbar.vercel.app/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#7cc492">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Atlas Bar">
+<meta property="og:site_name" content="AtlasBar">
 <meta property="og:url" content="https://atlasbar.vercel.app/">
-<meta property="og:title" content="Atlas Bar: see how heavy your Claude session is">
+<meta property="og:title" content="Let AtlasBar shoulder your Claude context">
 <meta property="og:description" content="A free plugin for the Claude desktop app. Atlas carries your context, and he sinks as it fills up.">
 <meta property="og:image" content="https://atlasbar.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Atlas kneeling under his globe on top of the words: See how heavy your Claude session is">
+<meta property="og:image:alt" content="Atlas kneeling under his globe on top of the words: Let AtlasBar shoulder your Claude context">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
@@ -29,7 +29,7 @@
 <header class="hero" id="demo" data-pose="0">
   <div class="wrap">
     <nav>
-      <a class="brand" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><clipPath id="s0"><circle cx="6.9" cy="6.8" r="6.2"/></clipPath><circle cx="6.9" cy="6.8" r="6.2" fill="#fff"/><rect clip-path="url(#s0)" x="0.70" y="7.42" width="12.4" height="5.58" fill="#4A73C4"/><circle cx="6.9" cy="6.8" r="5.75" fill="none" stroke="#1c1b2e" stroke-width="0.9"/><circle cx="17.8" cy="9.6" r="1.8" fill="#1c1b2e"/><g fill="none" stroke="#1c1b2e" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 11 10 15.4" stroke-width="3.6"/><path d="M14.6 10.8 16.6 7 13.6 5.2" stroke-width="1.8"/><path d="M10 15.8 14.8 17.6 13.6 22.8H15.6" stroke-width="2.1"/><path d="M9.8 15.8 10.8 19.2 7.8 22.8H9.8" stroke-width="2.1"/></g></svg>Atlas Bar</a>
+      <a class="brand" href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><clipPath id="s0"><circle cx="6.9" cy="6.8" r="6.2"/></clipPath><circle cx="6.9" cy="6.8" r="6.2" fill="#fff"/><rect clip-path="url(#s0)" x="0.70" y="7.42" width="12.4" height="5.58" fill="#4A73C4"/><circle cx="6.9" cy="6.8" r="5.75" fill="none" stroke="#1c1b2e" stroke-width="0.9"/><circle cx="17.8" cy="9.6" r="1.8" fill="#1c1b2e"/><g fill="none" stroke="#1c1b2e" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 11 10 15.4" stroke-width="3.6"/><path d="M14.6 10.8 16.6 7 13.6 5.2" stroke-width="1.8"/><path d="M10 15.8 14.8 17.6 13.6 22.8H15.6" stroke-width="2.1"/><path d="M9.8 15.8 10.8 19.2 7.8 22.8H9.8" stroke-width="2.1"/></g></svg>AtlasBar</a>
       <div><a href="#pictures">Pictures</a><a href="#handoffs">Handoffs</a><a href="https://github.com/cesarnml/atlas-bar">GitHub</a></div>
     </nav>
 
@@ -43,15 +43,15 @@
         <button type="button" class="compact" data-compact>Compact</button>
       </div>
       <div class="atlas" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24"><clipPath id="s1"><circle cx="7.4" cy="6.8" r="6.2"/></clipPath><circle cx="7.4" cy="6.8" r="6.2" fill="#fff"/><rect clip-path="url(#s1)" x="1.20" y="11.26" width="12.4" height="1.74" fill="#4C9A63"/><circle cx="7.4" cy="6.8" r="5.75" fill="none" stroke="#1c1b2e" stroke-width="0.9"/><circle cx="17.2" cy="4.7" r="1.8" fill="#1c1b2e"/><g fill="none" stroke="#1c1b2e" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 8.4 14.6 14.4" stroke-width="3.6"/><path d="M16 8.6 17.6 12.4 12.4 13.6" stroke-width="1.8"/><path d="M14.6 15 16 19 15.4 22.8H17.4" stroke-width="2.1"/><path d="M14.2 15 12.4 19 11 22.8H13" stroke-width="2.1"/></g></svg></div>
-      <h1><span>See how heavy your</span> <span>Claude session is</span></h1>
+      <h1><span>Let AtlasBar shoulder</span> <span>your Claude context</span></h1>
     </div>
 
     <div class="row hero"><button type="button" class="r-atlas" aria-label="Atlas"><svg aria-hidden="true" viewBox="0 0 24 24"><clipPath id="s2"><circle cx="7.4" cy="6.8" r="6.2"/></clipPath><circle cx="7.4" cy="6.8" r="6.2" fill="#808080" fill-opacity="0.28"/><rect clip-path="url(#s2)" x="1.20" y="11.26" width="12.4" height="1.74" fill="#4C9A63"/><circle cx="7.4" cy="6.8" r="5.75" fill="none" stroke="#A0A0A0" stroke-width="0.9"/><circle cx="17.2" cy="4.7" r="1.8" fill="#A0A0A0"/><g fill="none" stroke="#A0A0A0" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 8.4 14.6 14.4" stroke-width="3.6"/><path d="M16 8.6 17.6 12.4 12.4 13.6" stroke-width="1.8"/><path d="M14.6 15 16 19 15.4 22.8H17.4" stroke-width="2.1"/><path d="M14.2 15 12.4 19 11 22.8H13" stroke-width="2.1"/></g></svg></button><button type="button" class="r-pie" aria-label="The pie"><svg aria-hidden="true" viewBox="0 0 22 22"><path fill="#4C9A63" d="M11 11L11.00 0.00A11 11 0 0 1 17.47 19.90Z"/><path fill="#4A73C4" d="M11 11L17.47 19.90A11 11 0 0 1 0.06 12.15Z"/><path fill="#D9B23A" d="M11 11L0.06 12.15A11 11 0 0 1 6.53 0.95Z"/><path fill="#D9642F" d="M11 11L6.53 0.95A11 11 0 0 1 11.00 0.00Z"/></svg></button><button type="button" class="meter ctx"><span class="l"><span>Context</span><b>14%</b><em>56K / 400K</em></span><span class="bar"><i style="width:5%;background:#3D6DB5"></i><i style="width:2%;background:#B0532C"></i><i style="width:3%;background:#3B8068"></i><i style="width:4%;background:#7A7A7A"></i></span></button><button type="button" class="meter five"><span class="l"><span>5-hour limit</span><b>22%</b><em>6:20 PM</em></span><span class="bar"><i style="width:22%;background:#3D6DB5"></i><u style="left:48%"></u></span></button><button type="button" class="meter weekly"><span class="l"><span>Weekly limit</span><b>41%</b><em>Jan 1</em></span><span class="bar"><i style="width:41%;background:#3D6DB5"></i><u style="left:54%"></u></span></button><button type="button" class="r-pig" aria-label="The piggy bank"><svg aria-hidden="true" viewBox="0 0 22 22"><path fill="#8c8c8c" d="M9.8 6.2C5.9 6.2 3.2 8.6 3.2 11.8c0 2 1 3.6 2.6 4.6v2.4h2.7v-1.5c.9.1 1.8.1 2.7 0v1.5h2.7v-2.4c.9-.6 1.6-1.3 2-2.2h2.3v-4.1h-1.7c-.3-.8-.8-1.5-1.4-2.1l.3-2.7c-1.5 0-2.7.5-3.5 1.3-.7-.3-1.5-.4-2.3-.4z"/><path fill="none" stroke="#8c8c8c" stroke-width="1.3" stroke-linecap="round" d="M3.4 10.8C2 10.8 1.3 9.7 1.9 8.5"/><circle cx="14.4" cy="10.2" r=".9" fill="#2b2b2b"/><path stroke="#2b2b2b" stroke-width="1.2" stroke-linecap="round" d="M8.3 8.5h3"/><circle cx="9.8" cy="3.3" r="1.9" fill="#D9B23A"/></svg><span>5%</span></button><button type="button" class="r-hand" aria-label="The hand"><svg aria-hidden="true" viewBox="0 0 22 22"><g transform="translate(0 -3.5)" fill="none" stroke="#8c8c8c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 14.3 4.9 12.9C6.5 12.3 7.6 12.6 8.8 13.3H12.3C14.2 13.3 14.2 16 12.3 16H9.3"/><path d="M14 15.3 18.3 12.9C20 12.1 21.2 14.1 19.7 15.2L14.3 19C13.3 19.7 12.2 19.8 11.1 19.5L6.3 18.3 1.5 19.7"/></g></svg></button><button type="button" class="fold-btn" aria-label="Collapse all projects"><svg aria-hidden="true" viewBox="0 0 22 22" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="0.5" y="0.5" width="21" height="21" rx="5.5" fill="#808080" fill-opacity="0.2" stroke="#808080" stroke-opacity="0.6"/><path stroke="#8c8c8c" stroke-width="1.5" d="M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5"/></svg></button></div>
-    <p class="say" role="status">Atlas is standing. This session has plenty of room.</p>
+    <p class="say" role="status">Atlas is carrying your context. It’s light so far.</p>
 
     <div class="pitch">
-      <p>Atlas Bar is one slim row above the prompt in the Claude desktop app. Atlas sinks as your context fills up, and the bars beside him show how much of your 5-hour and weekly limits you’ve used.</p>
-      <p class="get"><a class="btn" href="#install">Get Atlas Bar</a><span>Free and open source.<br>The row above is a demo, and its weights are exaggerated.</span></p>
+      <p>One slim row above the prompt in the Claude desktop app.</p>
+      <p class="get"><a class="btn" href="#install">Get AtlasBar</a><span>Free and open source.<br>The row above is a demo, and its weights are exaggerated.</span></p>
     </div>
   </div>
 </header>
@@ -80,7 +80,7 @@
   <div class="top">
     <h2>Same work, leaner sessions</h2>
     <div>
-      <p>Claude rereads the whole session with every request, so the same question costs more tokens in a heavy one. Atlas Bar helps you stay lean: less bulk, same strength.</p>
+      <p>Claude rereads the whole session with every request, so the same question costs more tokens in a heavy one. AtlasBar helps you stay lean: less bulk, same strength.</p>
       <p>Press the hand once. From then on, when Atlas drops, Claude finishes the work and writes a handoff with the goal, the decisions and what’s next. Your next task starts light.</p>
     </div>
   </div>
@@ -118,7 +118,7 @@
 <section class="week"><div class="wrap">
   <div class="top">
     <h2>The white mark shows today’s share of your week</h2>
-    <p>Atlas Bar puts your reserve aside, then splits the rest of your weekly limit evenly over the days until it resets. The mark shows where today’s share ends. Nothing stops you going past it.</p>
+    <p>AtlasBar puts your reserve aside, then splits the rest of your weekly limit evenly over the days until it resets. The mark shows where today’s share ends. Nothing stops you going past it.</p>
   </div>
   <div class="bank" data-reserve="5">
     <div class="pigs"><svg aria-hidden="true" viewBox="0 0 22 22"><path fill="#8c8c8c" d="M9.8 6.2C5.9 6.2 3.2 8.6 3.2 11.8c0 2 1 3.6 2.6 4.6v2.4h2.7v-1.5c.9.1 1.8.1 2.7 0v1.5h2.7v-2.4c.9-.6 1.6-1.3 2-2.2h2.3v-4.1h-1.7c-.3-.8-.8-1.5-1.4-2.1l.3-2.7c-1.5 0-2.7.5-3.5 1.3-.7-.3-1.5-.4-2.3-.4z"/><path fill="none" stroke="#8c8c8c" stroke-width="1.3" stroke-linecap="round" d="M3.4 10.8C2 10.8 1.3 9.7 1.9 8.5"/><circle cx="14.4" cy="10.2" r=".9" fill="#2b2b2b"/><path stroke="#2b2b2b" stroke-width="1.2" stroke-linecap="round" d="M8.3 8.5h3"/><circle cx="9.8" cy="3.3" r="1.9" fill="#D9B23A"/></svg></div>
@@ -134,8 +134,8 @@
 <section class="fold"><div class="wrap split">
   <div>
     <h2>Fold your whole sidebar with one button</h2>
-    <p class="lead">Projects pile up, and so do the sessions inside them. The arrows at the end of Atlas Bar collapse every project at once, and expand them all again.</p>
-    <p class="fine">For Macs. You turn the sidebar button on in Atlas Bar’s settings, and <a href="https://github.com/cesarnml/atlas-bar#settings">the README lists what it needs</a>.</p>
+    <p class="lead">Projects pile up, and so do the sessions inside them. The arrows at the end of AtlasBar collapse every project at once, and expand them all again.</p>
+    <p class="fine">For Macs. You turn the sidebar button on in AtlasBar’s settings, and <a href="https://github.com/cesarnml/atlas-bar#settings">the README lists what it needs</a>.</p>
   </div>
   <div class="app" role="group" aria-label="A demo of the sidebar button in the Claude desktop app">
     <div class="side">
@@ -154,14 +154,14 @@
 
 <section class="install" id="install"><div class="wrap split">
   <div>
-    <h2>Install Atlas Bar</h2>
+    <h2>Install AtlasBar</h2>
     <p class="lead">Paste these into Terminal, one at a time. Then start a new session in the Code tab of the Claude desktop app.</p>
-    <p class="fine">The two limits need a Claude subscription, and they appear after Claude’s first reply. Atlas Bar makes no network calls.</p>
+    <p class="fine">The two limits need a Claude subscription, and they appear after Claude’s first reply. AtlasBar makes no network calls.</p>
   </div>
   <div>
     <div class="cmd"><code>claude plugin marketplace add cesarnml/atlas-bar</code><button type="button" class="copy" aria-label="Copy the first command">Copy</button></div>
     <div class="cmd"><code>claude plugin install atlas-bar@atlas-bar</code><button type="button" class="copy" aria-label="Copy the second command">Copy</button></div>
-    <p class="fine">Type <code>/atlasbar</code> to hide Atlas Bar, and again to bring it back.</p>
+    <p class="fine">Type <code>/atlasbar</code> to hide AtlasBar, and again to bring it back.</p>
   </div>
 </div></section>
 <section class="kin" id="apps"><div class="wrap">
@@ -177,8 +177,8 @@
 </main>
 
 <footer><div class="wrap">
-  <p>Atlas Bar is free and <a href="https://github.com/cesarnml/atlas-bar">open source</a>. The rest is in <a href="https://github.com/cesarnml/atlas-bar#readme">the README</a>.</p>
-  <p>Atlas Bar isn’t made or endorsed by Anthropic.</p>
+  <p>AtlasBar is free and <a href="https://github.com/cesarnml/atlas-bar">open source</a>. The rest is in <a href="https://github.com/cesarnml/atlas-bar#readme">the README</a>.</p>
+  <p>AtlasBar isn’t made or endorsed by Anthropic.</p>
 </div></footer>
 </body>
 </html>

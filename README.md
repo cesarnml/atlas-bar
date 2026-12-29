@@ -6,7 +6,7 @@ A usage bar for Claude: one slim row above the prompt in the Claude desktop app'
 
 Try it on the [Atlas Bar website](https://atlasbar.vercel.app): load Atlas up and see what each picture means.
 
-![Atlas Bar above the prompt: Atlas flat on the ground with the context at 86%, the pie, the 5-hour limit at 6%, the weekly limit at 76%, a 5% reserve beside the piggy bank, and the hand holding a finished handoff](assets/screenshot.webp)
+![Atlas Bar above the prompt: Atlas standing with the context at 26%, the pie, the 5-hour limit at 7%, the weekly limit at 76%, a 5% reserve beside the piggy bank, and the hand waiting for a handoff](assets/bar.webp)
 
 - **Atlas** carries your context. His globe fills up with it, and he sinks under the weight: he stands until 30%, then bends over, kneels at 60% and lies flat from 85%. The globe is green while he stands, blue when he bends, yellow when he kneels and orange when he's flat. When the session compacts, he gets back up.
 - **The pie** beside him counts your sessions of the last 7 days by the most tokens their context held, in the same four colours: under 100K, 100 to 200K, 200 to 300K, and 300K or more. It counts tokens, not percent, so changing the auto-compact limit doesn't move the numbers. Under the lines it says in how many sessions you raised the limit and how many compacted. Click it and press Enter, or type `/atlasbar history`, to print the pie and its numbers in the conversation. It counts from when you install this version.

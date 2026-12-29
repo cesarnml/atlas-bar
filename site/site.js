@@ -4,7 +4,7 @@ const POSES = [
   { from: 0, fill: '#4C9A63', page: '#7cc492', globe: [7.4, 6.8], head: [17.2, 4.7], limbs: [['M15.8 8.4 14.6 14.4', 3.6], ['M16 8.6 17.6 12.4 12.4 13.6', 1.8], ['M14.6 15 16 19 15.4 22.8H17.4', 2.1], ['M14.2 15 12.4 19 11 22.8H13', 2.1]], says: 'Atlas is carrying your context. It’s light so far.' },
   { from: 30, fill: '#4A73C4', page: '#92b4f0', globe: [6.9, 6.8], head: [17.8, 9.6], limbs: [['M14.4 11 10 15.4', 3.6], ['M14.6 10.8 16.6 7 13.6 5.2', 1.8], ['M10 15.8 14.8 17.6 13.6 22.8H15.6', 2.1], ['M9.8 15.8 10.8 19.2 7.8 22.8H9.8', 2.1]], says: 'Your context is getting heavy, and Atlas bends over.' },
   { from: 60, fill: '#D9B23A', page: '#f3d163', globe: [10.8, 6.6], head: [17.4, 14.2], limbs: [['M14.2 14.4 8.4 18.4', 3.6], ['M14.4 14 17.6 10.4 16.6 8.6', 1.8], ['M8.6 18.8 14.8 18.6 15.2 22.8H17.2', 2.1], ['M8.2 19 9.4 22.8H3.8', 2.1]], says: 'Atlas is on one knee. Claude rereads all that weight with every request.' },
-  { from: 85, fill: '#D9642F', page: '#f48c58', globe: [10.4, 12.6], head: [18.6, 19.6], limbs: [['M7 20.6H14.6', 3.4], ['M6.6 21.4 1.4 22.8', 2.1], ['M14.6 21.4 17.4 22.9H22.4', 1.8]], says: 'Even Atlas has his limits. Claude can write a handoff, so your next task starts light.' },
+  { from: 85, fill: '#D9642F', page: '#f48c58', globe: [10.4, 12.6], head: [18.6, 19.6], limbs: [['M7 20.6H14.6', 3.4], ['M6.6 21.4 1.4 22.8', 2.1], ['M14.6 21.4 17.4 22.9H22.4', 1.8]], says: 'Even Atlas has his limits, and his hand is empty. Press the hand in the row.' },
 ]
 const $ = (selector, within = document) => within.querySelector(selector)
 const $$ = (selector, within = document) => [...within.querySelectorAll(selector)]
@@ -53,6 +53,15 @@ function press() {
   stage.style.setProperty('--fs', (stage.clientWidth / widest * 100).toFixed(2) + 'px')
   stage.style.setProperty('--wd', width + '%')
 }
+// Flat on the ground with the hand on, Atlas holds out the handoff. The page goes in first, so his arm covers its foot.
+const PAGE = '<g class="page"><path d="M20.9 16.9h2.6l1.3 1.3v4.4h-3.9z" fill="#fff" stroke="#1c1b2e" stroke-width=".5" stroke-linejoin="round"/><path d="M21.8 18.6h1M21.8 19.8h2.1M21.8 21h2.1" stroke="#1c1b2e" stroke-width=".4" stroke-linecap="round"/></g>'
+let isHeld = false, giving
+function give(isNew) {
+  isHeld = true
+  $('.atlas svg').insertAdjacentHTML('afterbegin', PAGE)
+  $('.atlas .page').classList.toggle('given', isNew)
+  $('.r-hand', row).innerHTML = hand(true, true)
+}
 function draw(line) {
   const pose = poseAt(load.percent), counts = [6, 5, 3, 1]
   counts[Math.min(3, Math.floor(load.peak * 4 / 100))]++ // this session counts too, by the most it held
@@ -67,10 +76,15 @@ function draw(line) {
   $('.weekly .bar i', row).style.width = load.week + '%'
   $('.weekly .bar u', row).style.left = 36 + (64 - load.reserve) / 3 + '%'
   $('.r-pig span', row).textContent = load.reserve + '%'
-  $('.r-hand', row).innerHTML = hand(load.isOn, load.isOn && pose === 3)
+  $('.r-hand', row).innerHTML = hand(load.isOn, false)
+  $('.r-hand', row).classList.toggle('next', pose === 3 && !load.isOn)
+  clearTimeout(giving)
+  if (pose !== 3 || !load.isOn) isHeld = false
+  else if (isHeld) give(false)
+  else giving = setTimeout(give, 600, true) // he falls first
   $('.r-hand', row).setAttribute('aria-pressed', load.isOn)
   $('.fold-btn', row).innerHTML = arrows[load.isFolded ? 1 : 0]
-  say.textContent = line ?? (pose === 3 && load.isOn ? 'Even Atlas has his limits. The hand is on, so Claude writes a handoff and your next task starts light.' : POSES[pose].says)
+  say.textContent = line ?? (pose === 3 && load.isOn ? 'Even Atlas has his limits. With his last strength, he hands you a handoff, so your next task starts light.' : POSES[pose].says)
   press()
 }
 function compact() {

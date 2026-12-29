@@ -33,7 +33,9 @@ nav a { display: flex; align-items: center; min-height: 44px; }
 /* --fs is the headline's size and --wd its width. site.js works both out so it always fills the line. */
 .stage { --a: clamp(210px, 33vh, 330px); --fs: calc((min(100vw, 1160px) - 48px) * .1153); --wd: 70.02%; position: relative; height: calc(var(--a) + (min(100vw, 1160px) - 48px) * .222); display: flex; flex-direction: column; justify-content: flex-end; transition: --fs .4s cubic-bezier(.5, 0, .7, 1.4); }
 .atlas { width: var(--a); height: var(--a); margin: 0 3% calc(var(--fs) * .055) auto; flex: none; position: relative; z-index: 1; pointer-events: none; }
-.atlas svg { width: 100%; height: 100%; }
+.atlas svg { width: 100%; height: 100%; overflow: visible; }
+.page { transform-box: fill-box; transform-origin: 50% 100%; rotate: 7deg; } .page.given { animation: given .5s cubic-bezier(.3, 1.5, .6, 1); }
+@keyframes given { from { transform: translateY(20%) scale(0); } }
 h1 { font-weight: 850; font-size: var(--fs); font-stretch: var(--wd); line-height: .86; letter-spacing: -.01em; white-space: nowrap; transition: font-stretch .4s cubic-bezier(.5, 0, .7, 1.4); }
 h1 span { display: block; width: max-content; }
 .loads { position: absolute; left: 0; top: clamp(16px, 4vh, 44px); width: min(52%, 500px); display: flex; flex-wrap: wrap; gap: 10px; }
@@ -56,6 +58,7 @@ h1 span { display: block; width: max-content; }
 .bar { position: relative; display: flex; height: .5em; background: #505050; }
 .bar i { height: 100%; flex: none; transition: width .4s; } .bar u { position: absolute; top: 0; width: .22em; height: 100%; background: #fff; transition: left .4s; }
 .row.hero button { min-height: 44px; } .row.hero .l { margin-top: .2em; }
+.row.hero .r-hand svg { margin: auto; border-radius: 6px; } .row.hero .next svg { box-shadow: 0 0 0 5px rgba(255, 255, 255, .12); }
 @media (hover: hover) { .row button:hover { filter: brightness(1.25); } }
 .row :focus-visible { outline-color: #fff; }
 .say { min-height: calc(18px + 2.5em); padding-top: 18px; font-weight: 700; font-size: 26px; line-height: 1.25; text-wrap: balance; }
@@ -108,7 +111,7 @@ main section { padding-block: clamp(60px, 8vw, 104px); }
 [data-step="fresh"] .fresh, [data-step="light"] .fresh { display: block; background: #3d3d42; }
 [data-step="heavy"] .first, [data-step="sent"] .first, [data-step="written"] .first { background: #3d3d42; }
 [data-step="sent"] .send, [data-step="written"] .send, [data-step="light"] .send { opacity: .3; }
-.app .next { animation: next 1.6s ease-in-out infinite; }
+.app .next, .row.hero .next svg { animation: next 1.6s ease-in-out infinite; }
 .app .new.next { background: #ececec; color: #1d1d1f; }
 @keyframes next { 50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, .22); } }
 .under { min-height: 44px; margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-weight: 650; font-size: 19px; }
@@ -148,7 +151,7 @@ footer { color: #c9c8d6; font-size: 16px; padding: 40px 0 48px; } footer p + p {
   .loads { position: static; width: 100%; grid-area: 2 / 1; padding-top: 18px; gap: 8px; display: grid; grid-template-columns: 1fr 1fr; } .hint, .loads .compact { grid-column: 1 / -1; } .loads button, .falling { padding: 0 6px; font-size: 16px; font-stretch: 77%; }
   .row.hero { flex-wrap: wrap; gap: .5em 1em; } .row.hero .ctx { flex-basis: calc(100% - 8em); } .row.hero .five, .row.hero .weekly { flex-basis: 40%; } .row.hero .r-pig { margin-left: 0; }
   .row.hero .r-hand { margin-left: auto; } .row.hero .r-hand, .row.hero .fold-btn { min-width: 44px; }
-  .say { font-size: 22px; min-height: calc(18px + 5em); } .pitch p { font-size: 19px; } .pitch .get { flex-wrap: wrap; font-size: 16px; }
+  .say { font-size: 20px; min-height: calc(18px + 5em); } .pitch p { font-size: 19px; } .pitch .get { flex-wrap: wrap; font-size: 16px; }
   .poses { grid-template-columns: 1fr 1fr; gap: 28px 0; } .poses svg { width: 74%; } .legend { grid-template-columns: 1fr; gap: 36px; }
   .handoffs .app { grid-template-columns: minmax(0, 1fr); } .handoffs .side { padding: 10px; } .handoffs .side .new { margin: 0; } .handoffs .side > :not(.new) { display: none; }
   .handoffs .talk { height: 540px; padding: 14px; } .handoffs .row .five { display: none; }

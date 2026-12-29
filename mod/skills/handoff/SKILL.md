@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Write a handoff document so a new session can pick up this work. Use when Atlas Bar says the context is nearly full, or when the user asks for a handoff.
+description: Write a handoff document so a new session can pick up this work. Use when AtlasBar says the context is nearly full, or when the user asks for a handoff.
 allowed-tools: Write(docs/handoffs/**), Edit(docs/handoffs/**), Read(docs/handoffs/**), Bash(date *), Bash(git status *)
 ---
 

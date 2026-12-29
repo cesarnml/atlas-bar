@@ -153,7 +153,7 @@ async function toggle($: EngineInterface) {
   const hide = !(await read($, isHidden))
   await $.store.set(HIDDEN, hide)
   await update($, isHidden, () => hide)
-  return hide ? `Atlas Bar is hidden. Type /${COMMAND} to show it again.` : 'Atlas Bar is showing.'
+  return hide ? `AtlasBar is hidden. Type /${COMMAND} to show it again.` : 'AtlasBar is showing.'
 }
 
 /** `summary` is estimated locally: no request, no tokens. */
@@ -251,7 +251,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     // Immediate: it answers while Claude works, and never waits for the turn to end.
-    await $.command.register({ name: COMMAND, description: 'Show or hide Atlas Bar, or print the session history', argumentHint: '[history]', immediate: true }).catch(() => {})
+    await $.command.register({ name: COMMAND, description: 'Show or hide AtlasBar, or print the session history', argumentHint: '[history]', immediate: true }).catch(() => {})
     const started = await next(e)
     if ((await $.session.surfaces()).includes('desktop')) void begin($).catch(() => {})
     return started
@@ -347,7 +347,7 @@ export const register: Register = (on, options) => {
     const { Box, Text, Svg } = $.ui.resolve(e)
     return (
       <Box flexDirection="column" gap={1}>
-        <Text bold>Atlas Bar · last 7 days</Text>
+        <Text bold>AtlasBar · last 7 days</Text>
         <Box flexDirection="row" alignItems="center" gap={3}>
           <Box flexShrink={0}>
             <Svg source={pie(counts)} alt="" width={PIE_PX} height={PIE_PX} />

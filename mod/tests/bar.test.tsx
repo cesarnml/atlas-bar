@@ -84,11 +84,11 @@ test('/atlasbar hides the row, then shows it again', async ($: any, on: any) => 
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
   const isShown = async () => (await texts(ui)).includes('Context')
   expect(await isShown()).toBe(true)
-  expect((await $.command.run({ command: 'atlasbar', args: '' })).text).toBe('Atlas Bar is hidden. Type /atlasbar to show it again.')
+  expect((await $.command.run({ command: 'atlasbar', args: '' })).text).toBe('AtlasBar is hidden. Type /atlasbar to show it again.')
   expect(await isShown()).toBe(false)
   await clock.advance(60_000)
   expect(await isShown()).toBe(false) // it was kept, so the minute's round doesn't bring it back
-  expect((await $.command.run({ command: 'atlasbar', args: '' })).text).toBe('Atlas Bar is showing.')
+  expect((await $.command.run({ command: 'atlasbar', args: '' })).text).toBe('AtlasBar is showing.')
   expect(await isShown()).toBe(true)
   await ui.unmount()
 })
@@ -264,7 +264,7 @@ test('the pie counts the fullest each session got, and a press types the command
   expect(printed).toBe(`\n${lines.join('\n')}`)
 
   const row = await $.ui.mount({ plugin: 'atlas-bar', component: 'CommandOutput', props: { command: 'atlasbar', args: 'history', text: `atlas-bar: ${printed}`, isErrored: false }, surface: 'desktop' })
-  expect(await texts(row)).toEqual(['Atlas Bar · last 7 days', ...lines])
+  expect(await texts(row)).toEqual(['AtlasBar · last 7 days', ...lines])
   expect((await row.findAll({ type: 'Svg' })).length).toBe(1)
   await row.unmount()
 
@@ -335,7 +335,7 @@ test('Claude is told once when Atlas is flat, and the hand holds the page once i
   await start()
   const told = await call()
   expect(told.length).toBe(1)
-  expect(told[0]).toContain('Atlas Bar')
+  expect(told[0]).toContain('AtlasBar')
   expect(told[0].endsWith('How to write it:\n\n# Handoff\n\nThe steps.')).toBe(true)
   expect(await call()).toEqual([])
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })

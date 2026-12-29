@@ -10,6 +10,9 @@ Try it on the [Atlas Bar website](https://atlasbar.vercel.app): load Atlas up an
 
 - **Atlas** carries your context. His globe fills up with it, and he sinks under the weight: he stands until 30%, then bends over, kneels at 60% and lies flat from 85%. The globe is green while he stands, blue when he bends, yellow when he kneels and orange when he's flat. When the session compacts, he gets back up.
 - **The pie** beside him counts your sessions of the last 7 days by the most tokens their context held, in the same four colours: under 100K, 100 to 200K, 200 to 300K, and 300K or more. It counts tokens, not percent, so changing the auto-compact limit doesn't move the numbers. Under the lines it says in how many sessions you raised the limit and how many compacted. Click it and press Enter, or type `/atlasbar history`, to print the pie and its numbers in the conversation. It counts from when you install this version.
+
+  <img src="assets/history.webp" width="419" alt="The pie printed in the conversation: 1 session under 100K, 3 at 100 to 200K, 7 at 200 to 300K and 3 at 300K or more, with the limit raised in 2 and 1 compacted">
+
 - **Context** is split into the colours of Claude's own context panel, measured against the size at which your session compacts. Change that size and the bar follows.
 - **5-hour limit** and **Weekly limit** show the newest figures any of your sessions on this computer has seen.
 - **The mark on the 5-hour bar** is how much of the 5 hours has passed. A bar past it means you are using the limit faster than it lasts.

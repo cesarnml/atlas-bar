@@ -3,3 +3,4 @@
 mod/.claude-plugin/types/
 node_modules/
 *.log
+docs/handoffs/

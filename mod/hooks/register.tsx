@@ -3,8 +3,10 @@ import type { EngineInterface, Register, SessionContextBreakdown, SessionRateLim
 
 import type { Segment } from '../types'
 import { atlas, POSES } from './atlas'
+import { HANDOFF_SKILL, isFlat, isHandoffFile, noteOf, stepsOf } from './handoff'
 import { footnoteOf, historyIn, historyOf, linesOf, noteCompaction, notePeak, pie, summary } from './history'
 import type { Peaks } from './history'
+import { hand, PIG } from './icons'
 import { record } from './limits'
 import type { Ledger, Limit } from './limits'
 import { BLUE, viewOf } from './view'
@@ -14,9 +16,14 @@ const isFolded = atom({ plugin: 'atlas-bar', key: 'isFolded' } as const, false)
 const isHidden = atom({ plugin: 'atlas-bar', key: 'isHidden' } as const, false)
 const isUnsent = atom({ plugin: 'atlas-bar', key: 'isUnsent' } as const, false)
 
+const isHandoffOn = atom({ plugin: 'atlas-bar', key: 'isHandoffOn' } as const, false)
+// How far this session's handoff has come. It starts over when the context is no longer heavy.
+const handoff = atom({ plugin: 'atlas-bar', key: 'handoff' } as const, 'none')
+
 const LEDGER = 'limits' // in the store every session shares, so they all show the newest figures
 const TICK_MS = 60_000
 const REFRESH_MS = 3_000
+const WORKING_MS = 10_000 // how often a long turn is measured while it runs
 const SETTLE_MS = 1_000 // for the emptied context to be in place after a compact or a clear
 // Below these widths (in columns) the reset times go first, then the token counts.
 // The New session screen shows neither at any width: its prompt panel is narrower than a session's.
@@ -40,6 +47,7 @@ const COLLAPSE = square('M7.5 5.5 11 9 14.5 5.5M7.5 16.5 11 13 14.5 16.5')
 const EXPAND = square('M7.5 8.5 11 5 14.5 8.5M7.5 13.5 11 17 14.5 13.5')
 const FOLDED = 'folded' // in the store every session shares: they all have the same sidebar
 const HIDDEN = 'hidden' // in the store every session shares: hidden in one, it is hidden in all
+const HANDOFF = 'handoff' // in the store every session shares: on in one, it is on in all
 const COMMAND = 'atlasbar'
 const HELPER_MS = 60_000 // the first press may have to compile it
 const FOLDING_MS = 8_000 // as long as the helper lives
@@ -68,6 +76,7 @@ let measuredAt = -Infinity
 let hasHadTurn = false
 let isCounted = false // has this conversation had a turn? `/clear` starts another
 let isOnDesktop = false
+let isWorking = false
 let hasAtlas = true
 let hasFold = false
 let windowSetting: string | undefined
@@ -94,6 +103,7 @@ async function redraw($: EngineInterface) {
   if (JSON.stringify(next) !== JSON.stringify(await read($, view))) await update($, view, () => next)
   if (hasFold) await refold($)
   await rehide($)
+  await rehand($)
 }
 
 async function setReserve($: EngineInterface, value: number) {
@@ -107,6 +117,37 @@ async function rehide($: EngineInterface) {
   if (now !== (await read($, isHidden))) await update($, isHidden, () => now)
 }
 
+/** Draws the hand as it was set, here or in another session. */
+async function rehand($: EngineInterface) {
+  const now = (await $.store.get(HANDOFF)) === true
+  if (now !== (await read($, isHandoffOn))) await update($, isHandoffOn, () => now)
+}
+
+async function toggleHandoff($: EngineInterface) {
+  const isOn = !(await read($, isHandoffOn))
+  await $.store.set(HANDOFF, isOn)
+  await update($, isHandoffOn, () => isOn)
+  $.ui.toast(isOn ? 'Handoffs are on. When Atlas drops flat, Claude writes a handoff for your next session.' : 'Handoffs are off.')
+}
+
+/** Is a handoff wanted now? Never while the row is hidden: nobody would see the switch that asked for it. */
+async function isHandoffDue($: EngineInterface) {
+  if (!isOnDesktop || !isFlat((await read($, view))?.context?.percent)) return false
+  return (await $.store.get(HANDOFF)) === true && (await $.store.get(HIDDEN)) !== true
+}
+
+/** For a turn that called no tool, so there was nothing for the note to go with. */
+async function handOff($: EngineInterface) {
+  if (isWorking || !(await isHandoffDue($))) return
+  if ((await read($, handoff)) !== 'none') return
+  await update($, handoff, () => 'asked' as const)
+  try {
+    await $.command.run({ command: HANDOFF_SKILL })
+  } catch {
+    $.ui.toast(`The handoff didn't start. Type /${HANDOFF_SKILL} to write it.`)
+  }
+}
+
 /** `/atlasbar`: hides the row if it shows here, otherwise shows it. */
 async function toggle($: EngineInterface) {
   const hide = !(await read($, isHidden))
@@ -116,9 +157,9 @@ async function toggle($: EngineInterface) {
 }
 
 /** `summary` is estimated locally: no request, no tokens. */
-async function measure($: EngineInterface, isForced = false) {
+async function measure($: EngineInterface, isForced = false, every = REFRESH_MS) {
   const now = await $.clock.now()
-  if (isForced || now - measuredAt >= REFRESH_MS) {
+  if (isForced || now - measuredAt >= every) {
     measuredAt = now
     breakdown = (await $.session.usage({ breakdown: 'summary' })).context.breakdown ?? breakdown
   }
@@ -128,6 +169,7 @@ async function measure($: EngineInterface, isForced = false) {
     await change<Peaks>($, PEAKS, (held, at) => notePeak(held, id, totalTokens, rawMaxTokens, at))
   }
   await redraw($)
+  if (!isFlat((await read($, view))?.context?.percent) && (await read($, handoff)) !== 'none') await update($, handoff, () => 'none' as const)
 }
 
 /** The minute's round. Measures again only if the auto-compact limit was changed, in this session or another. */
@@ -224,6 +266,7 @@ export const register: Register = (on, options) => {
   on('turn.start', ($, e, next) => {
     hasHadTurn = true
     isCounted = true
+    if (e.agentId === undefined) isWorking = true
     if (isOnDesktop) void update($, isUnsent, () => false).catch(() => {})
     return next(e)
   })
@@ -236,8 +279,36 @@ export const register: Register = (on, options) => {
 
   on('turn.complete', async ($, e, next) => {
     const completed = await next(e)
-    if (e.agentId === undefined && isOnDesktop) void measure($, true).catch(() => {})
+    if (e.agentId !== undefined) return completed
+    isWorking = false
+    if (isOnDesktop) void measure($, true).catch(() => {})
+    // Not after a turn that was stopped or failed. And not from in here: the turn isn't over yet.
+    if (isOnDesktop && e.reason === 'answer') $.clock.after(SETTLE_MS, () => void handOff($).catch(() => {}))
     return completed
+  })
+
+  on('tool.call', async ($, e, next) => {
+    const ran = await next(e)
+    if (!isOnDesktop || e.agentId !== undefined || ran.deny !== undefined) return ran
+    try {
+      if ((e.tool === 'Write' || e.tool === 'Edit') && ran.isError !== true && isHandoffFile(e.file_path)) {
+        if (isFlat((await read($, view))?.context?.percent)) await update($, handoff, () => 'written' as const)
+        return ran
+      }
+      // A long turn can go from light to full without ending. Not waited for: the next call sees it.
+      void measure($, false, WORKING_MS).catch(() => {})
+      if (!(await isHandoffDue($))) return ran
+      const steps = stepsOf(await $.fs.read(`${$.plugin.root}/skills/handoff/SKILL.md`))
+      // Several calls can end at once, and only one should carry the note.
+      let isFirst = false
+      await update($, handoff, stage => {
+        isFirst = stage === 'none'
+        return isFirst ? ('asked' as const) : stage
+      })
+      return isFirst ? { ...ran, context: [...(ran.context ?? []), noteOf(steps)] } : ran
+    } catch {
+      return ran // whatever goes wrong here, the tool's result stands
+    }
   })
 
   on('session.compact', async ($, e, next) => {
@@ -303,6 +374,8 @@ export const register: Register = (on, options) => {
     const { Box, Text, Button, Select, Svg } = $.ui.resolve(e)
     const columns = e.props.bodyColumns
     const folded = hasFold && (await read($, isFolded))
+    const isHandingOff = await read($, isHandoffOn)
+    const hasPage = (await read($, handoff)) === 'written'
     const { context, fiveHour, weekly, history } = shown
 
     const section = (label: string, percent: number | undefined, detail: string, parts: Segment[], mark: number | null = null) => (
@@ -353,14 +426,27 @@ export const register: Register = (on, options) => {
         {section('Weekly limit', weekly?.percent, hasResets ? (weekly?.reset ?? '') : '', solid(weekly?.percent), weekly?.mark ?? null)}
         {columns >= TOKENS_FIT ? divider() : null}
         {columns >= TOKENS_FIT ? (
-          <Box flexShrink={0} alignSelf="center">
+          <Box key="reserve-area" flexShrink={0} alignSelf="center" flexDirection="row" alignItems="center" gap={0.5}>
+            <Svg source={PIG} alt="Reserve" width={BUTTON_PX} height={BUTTON_PX} />
+            <Box position="absolute" top={-2} left={0} display="none" hover={{ display: 'flex' }}>
+              <Text size="footnote">Reserve</Text>
+            </Box>
             <Select
               key="reserve"
-              label="Reserve"
               value={`${shown.reserve}`}
               options={RESERVES.map(r => ({ value: `${r}`, label: `${r}%` }))}
               onSelect={value => void setReserve($, Number(value))}
             />
+          </Box>
+        ) : null}
+        {columns >= TOKENS_FIT ? (
+          <Box key="handoff-area" flexShrink={0} alignSelf="center" alignItems="center" justifyContent="center">
+            <Svg source={hand(isHandingOff, hasPage)} alt="" width={BUTTON_PX} height={BUTTON_PX} />
+            <Box position="absolute">
+              <Button key="handoff" label={isHandingOff ? 'Turn off automatic handoffs' : 'Turn on automatic handoffs'} plain onPress={() => toggleHandoff($)}>
+                <Text>{' '.repeat(BUTTON_SPACES)}</Text>
+              </Button>
+            </Box>
           </Box>
         ) : null}
         {hasFold ? (

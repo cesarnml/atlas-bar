@@ -12,9 +12,10 @@ A usage bar for Claude: one slim row above the prompt in the Claude desktop app'
 - **5-hour limit** and **Weekly limit** show the newest figures any of your sessions on this computer has seen.
 - **The mark on the 5-hour bar** is how much of the 5 hours has passed. A bar past it means you are using the limit faster than it lasts.
 - **The mark on the weekly bar** is where today's share of the week ends. Atlas Bar takes what was left when your day began, sets the reserve aside, and spreads the rest evenly over the days until the reset, weekends included. A day runs from 4 AM to 4 AM, and the reset day counts as the part of it before the reset.
-- **Reserve** is how much of the weekly limit to keep out of the daily shares: 0%, 5% or 10%, starting at 5%. It's there for work you don't want blocked, such as scheduled jobs. It only moves the mark, and nothing stops you going past it.
+- **The piggy bank** is your reserve: how much of the weekly limit to keep out of the daily shares: 0%, 5% or 10%, starting at 5%. It's there for work you don't want blocked, such as scheduled jobs. It only moves the mark, and nothing stops you going past it.
+- **The hand** turns automatic handoffs on or off, in all your sessions. They start off. With the hand on, Atlas dropping flat at 85% tells Claude to finish what it's doing and write a handoff: one file with the goal, the decisions, what's done and what's next. The hand holds a page once the file is there. Start your next task in a new session and point it at that file.
 
-On a narrow window the reset times go first, then the token counts, Atlas, the pie and the reserve picker. The New session screen shows only the percentages, until you send your first message.
+On a narrow window the reset times go first, then the token counts, Atlas, the pie, the piggy bank and the hand. The New session screen shows only the percentages, until you send your first message.
 
 ## Install
 
@@ -34,6 +35,14 @@ Then start a new session in the desktop app. The two limits appear after Claude'
 
 Type `/atlasbar` to hide Atlas Bar, and again to bring it back. It stays that way in new sessions. Other open sessions follow within a minute.
 
+## Handoffs
+
+A handoff lands in `docs/handoffs/` in your project. Claude doesn't commit it, and Atlas Bar never deletes one. If Claude asks before it edits files, it asks before writing this one too. You get one each time Atlas drops, so after a compaction the next drop brings another. A session where nothing was changed or decided may get none.
+
+Writing one costs tokens, about three more requests at the size your context is by then. That can pay for itself when the next task starts in a new session, because every request in a long session rereads all of it.
+
+To write one yourself at any time, type `/atlas-bar:handoff`. While Atlas Bar is hidden it doesn't ask for any.
+
 ## Settings
 
 `atlas` (on by default) shows Atlas. Off leaves only the bars.
@@ -45,7 +54,7 @@ Type `/atlasbar` to hide Atlas Bar, and again to bring it back. It stays that wa
 
 ## What it reads and keeps
 
-It asks Claude Code for the session's usage figures, estimated on your computer, so it costs no tokens. It makes no network calls and doesn't read your files. When it starts, it asks for the session's latest message, only to check whether there is one yet, and keeps nothing from it. It reads your auto-compact setting to notice when you change it. It keeps the last limits it saw, for each session of the last 7 days (its id, the most tokens its context held, the auto-compact limit, whether you raised it and how often it compacted), your reserve, whether the sidebar was collapsed and whether Atlas Bar is hidden, in its own plugin storage.
+It asks Claude Code for the session's usage figures, estimated on your computer, so the bars cost no tokens. Only handoffs do, and they are off until you press the hand. It makes no network calls and doesn't read your files. It looks at the names of the files Claude writes, only to notice a handoff. When it starts, it asks for the session's latest message, only to check whether there is one yet, and keeps nothing from it. It reads your auto-compact setting to notice when you change it. It keeps the last limits it saw, for each session of the last 7 days (its id, the most tokens its context held, the auto-compact limit, whether you raised it and how often it compacted), your reserve, whether handoffs are on, whether the sidebar was collapsed and whether Atlas Bar is hidden, in its own plugin storage.
 
 Mods can't reach the sidebar, so the sidebar button runs a small program that presses the project headers through macOS Accessibility. Its source is in `mod/helper`. It is compiled on your Mac and kept in `~/Library/Caches/atlas-bar`. With the button off, the mod runs no programs.
 

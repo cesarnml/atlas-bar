@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { atlas } from '../hooks/atlas'
+import { hand } from '../hooks/icons'
 
 const now = new Date(2026, 11, 24, 8, 0).getTime()
 const iso = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString()
@@ -29,7 +30,7 @@ const BAND = (columns: number) =>
     props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: columns, scroll: { offset: 0, bodyRows: 20 }, view: {} },
   }) as const
 
-const world = { breakdown, modelSettings: {} as Record<string, unknown>, messages: [{ role: 'user', text: 'hi' }] as unknown[] }
+const world = { breakdown, modelSettings: {} as Record<string, unknown>, messages: [{ role: 'user', text: 'hi' }] as unknown[], ran: [] as string[] }
 const begin = async ($: any, on: any, stored: Record<string, unknown> = {}) => {
   const clock = mock.clock(on, { now })
   mock.store(on, stored)
@@ -39,7 +40,7 @@ const begin = async ($: any, on: any, stored: Record<string, unknown> = {}) => {
   on('command.register', () => ({ value: {} }))
   on('session.messages', () => ({ value: world.messages }))
   on('settings.read', () => ({ value: { modelSettings: world.modelSettings } }))
-  on('command.run', () => ({ text: '' }))
+  on('command.run', (_: unknown, e: any) => { world.ran.push(e.command); return { text: '' } })
   on('session.id', () => ({ value: 'here' }))
   on('session.surfaces', () => ({ value: ['desktop'] }))
   on('session.compact', (_: unknown, e: any) => ({ messages: e.messages }))
@@ -49,7 +50,7 @@ const begin = async ($: any, on: any, stored: Record<string, unknown> = {}) => {
   return clock
 }
 const measured = { context: { window: 1_000_000 }, rateLimits: limits, changed: ['rateLimits'] }
-const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((t: string) => t.trim() !== '') // a button over a picture holds spaces
+const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((t: string) => t.trim() !== '' && t !== 'Reserve') // a button over a picture holds spaces, and the pig's name shows only on hover
 
 test('shows context, both limits and their resets once a turn reports them', async ($: any, on: any) => {
   const clock = await begin($, on)
@@ -136,7 +137,7 @@ test('the sidebar button is there only when it is turned on', async ($: any, on:
   on('process.run', (_: unknown, e: any) => { ran.push([...e.argv]); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
   await begin($, on)
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
-  expect((await ui.findAll({ type: 'Button' })).map((b: any) => b.props.label)).toEqual(['Session history'])
+  expect((await ui.findAll({ type: 'Button' })).map((b: any) => b.props.label)).toEqual(['Session history', 'Turn on automatic handoffs'])
   expect(ran).toEqual([])
   await ui.unmount()
 })
@@ -201,7 +202,7 @@ test('Atlas carries a globe that fills with the context, unless he is turned off
     await ui.unmount()
     return count
   }
-  expect(await drawn(120)).toBe(2) // Atlas and the pie
+  expect(await drawn(120)).toBe(4) // Atlas, the pie, the pig and the hand
   expect(await drawn(50)).toBe(0)
   const globe = (percent: number) => /<rect[^>]* y="([^"]+)"[^>]* fill="([^"]+)"/.exec(atlas(percent))?.slice(1)
   expect(globe(0)).toEqual(['13.00', '#4C9A63'])
@@ -218,7 +219,7 @@ test('Atlas sinks in four steps, and only at those', () => {
 test('Atlas can be turned off', { options: { atlas: false } }, async ($: any, on: any) => {
   await begin($, on)
   const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
-  expect((await ui.findAll({ type: 'Svg' })).length).toBe(1) // only the pie
+  expect((await ui.findAll({ type: 'Svg' })).length).toBe(3) // the pie, the pig and the hand
   await ui.unmount()
 })
 
@@ -289,3 +290,120 @@ test('a compaction and a raised limit show up under the chart', async ($: any, o
   expect((await $.command.run({ command: 'atlasbar', args: 'history' })).text).toContain('Limit raised in 1, compacted in 1')
   world.breakdown = breakdown
 })
+
+const heavy = { ...breakdown, totalTokens: 350_000, percentage: 88 }
+const handoffs = () => world.ran.filter(c => c === 'atlas-bar:handoff')
+const FILE = '/work/docs/handoffs/2026-12-24-0800-the-work.md'
+/** A session with Atlas flat, and what it ran and was told. */
+const beginHeavy = async ($: any, on: any, stored: Record<string, unknown> = { handoff: true }) => {
+  world.breakdown = heavy
+  world.ran = []
+  on('tool.call', () => ({ result: {}, text: 'ok' }))
+  on('turn.complete', (_: unknown, e: any) => ({ text: e.answer }))
+  on('fs.read', () => ({ value: '---\nname: handoff\n---\n\n# Handoff\n\nThe steps.\n' }))
+  on('ui.toast', () => ({ value: undefined }))
+  const clock = await begin($, on, stored)
+  const call = async (input: any = { tool: 'Bash', command: 'ls' }) => (await $.tool.call(input)).context ?? []
+  const start = () => $.turn.start({ turnId: 't', prompt: 'hi' })
+  const complete = async (reason = 'answer') => {
+    await $.turn.complete({ turnId: 't', answer: 'done', reason })
+    await clock.advance(2_000)
+  }
+  return { clock, call, start, complete }
+}
+const picture = async (ui: any) => {
+  const pictures = await ui.findAll({ type: 'Svg' })
+  return pictures.at(-1).props.source
+}
+
+test('the hand turns handoffs on and off, and they start off', async ($: any, on: any) => {
+  const toasts: string[] = []
+  on('ui.toast', (_: unknown, e: any) => { toasts.push(e.text); return { value: undefined } })
+  await begin($, on)
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  expect(await picture(ui)).toBe(hand(false, false))
+  await ui.press({ key: 'handoff' })
+  expect(await picture(ui)).toBe(hand(true, false))
+  await ui.press({ key: 'handoff' })
+  expect(await picture(ui)).toBe(hand(false, false))
+  expect(toasts).toEqual(['Handoffs are on. When Atlas drops flat, Claude writes a handoff for your next session.', 'Handoffs are off.'])
+  await ui.unmount()
+})
+
+test('Claude is told once when Atlas is flat, and the hand holds the page once it is written', async ($: any, on: any) => {
+  const { call, start, complete } = await beginHeavy($, on)
+  await start()
+  const told = await call()
+  expect(told.length).toBe(1)
+  expect(told[0]).toContain('Atlas Bar')
+  expect(told[0].endsWith('How to write it:\n\n# Handoff\n\nThe steps.')).toBe(true)
+  expect(await call()).toEqual([])
+  const ui = await $.ui.mount({ ...BAND(120), surface: 'desktop' })
+  await call({ tool: 'Write', file_path: '/work/notes.md', content: '' })
+  expect(await picture(ui)).toBe(hand(true, false))
+  await call({ tool: 'Write', file_path: FILE, content: '' })
+  expect(await picture(ui)).toBe(hand(true, true))
+  await complete()
+  expect(handoffs()).toEqual([])
+  world.breakdown = breakdown
+  await ui.unmount()
+})
+
+test('a turn that ends without a handoff is followed by one, once', async ($: any, on: any) => {
+  const { start, complete } = await beginHeavy($, on)
+  await start()
+  await complete('aborted')
+  expect(handoffs()).toEqual([])
+  await start()
+  await complete()
+  expect(handoffs()).toEqual(['atlas-bar:handoff'])
+  await start()
+  await complete()
+  expect(handoffs().length).toBe(1)
+  world.breakdown = breakdown
+})
+
+test('a prompt sent right after the turn goes first', async ($: any, on: any) => {
+  const { clock, start } = await beginHeavy($, on)
+  await start()
+  await $.turn.complete({ turnId: 't', answer: 'done', reason: 'answer' })
+  await start()
+  await clock.advance(2_000)
+  expect(handoffs()).toEqual([])
+  world.breakdown = breakdown
+})
+
+test('once the session has compacted, the next time he drops asks again', async ($: any, on: any) => {
+  const { clock, call, start } = await beginHeavy($, on)
+  await start()
+  expect((await call()).length).toBe(1)
+  world.breakdown = { ...breakdown, totalTokens: 40_000, percentage: 10 }
+  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'hi', toolUses: [] }] })
+  await clock.advance(2_000)
+  expect(await call()).toEqual([])
+  world.breakdown = heavy
+  await clock.advance(20_000)
+  await call() // measures again
+  await clock.settle()
+  expect((await call()).length).toBe(1)
+  world.breakdown = breakdown
+})
+
+for (const [when, stored, weight] of [
+  ['it is off', {}, heavy],
+  ['the row is hidden', { handoff: true, hidden: true }, heavy],
+  ['he is only kneeling', { handoff: true }, { ...breakdown, percentage: 84 }],
+] as const) {
+  test(`no handoff while ${when}`, async ($: any, on: any) => {
+    const { clock, call, start, complete } = await beginHeavy($, on, stored)
+    world.breakdown = weight
+    await clock.advance(20_000)
+    await $.command.run({ command: 'model', args: '' }) // measures
+    await clock.advance(2_000)
+    await start()
+    expect(await call()).toEqual([])
+    await complete()
+    expect(handoffs()).toEqual([])
+    world.breakdown = breakdown
+  })
+}

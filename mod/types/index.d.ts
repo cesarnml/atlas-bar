@@ -12,8 +12,11 @@ export type View = {
   history: { counts: number[]; raised: number; compacted: number }
 }
 
+/** `asked`: Claude was asked for one. `written`: there is a file. */
+export type Handoff = 'none' | 'asked' | 'written'
+
 declare module 'claude-code' {
   interface PluginState {
-    'atlas-bar': { view: View | null; isFolded: boolean; isHidden: boolean; isUnsent: boolean }
+    'atlas-bar': { view: View | null; isFolded: boolean; isHidden: boolean; isUnsent: boolean; isHandoffOn: boolean; handoff: Handoff }
   }
 }

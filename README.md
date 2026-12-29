@@ -4,6 +4,8 @@
 
 A usage bar for Claude: one slim row above the prompt in the Claude desktop app's Code tab. It shows how full your context is, how much of the 5-hour limit and the weekly limit you have used, and when each resets.
 
+Try it on the [Atlas Bar website](https://atlasbar.vercel.app): load Atlas up and see what each picture means.
+
 ![Atlas Bar above the prompt: context at 59%, the 5-hour limit at 15% and the weekly limit at 55%](assets/screenshot.webp)
 
 - **Atlas** carries your context. His globe fills up with it, and he sinks under the weight: he stands until 30%, then bends over, kneels at 60% and lies flat from 85%. The globe is green while he stands, blue when he bends, yellow when he kneels and orange when he's flat. When the session compacts, he gets back up.
@@ -69,5 +71,7 @@ claude plugin validate mod
 ```bash
 claude plugin test mod
 ```
+
+The page at [atlasbar.vercel.app](https://atlasbar.vercel.app) is in `site/`: plain HTML, CSS and JavaScript, with no build step. It has copies of the pictures in `mod/hooks` (`atlas.ts`, `icons.ts` and `history.ts`), so change both.
 
 MIT licensed.
